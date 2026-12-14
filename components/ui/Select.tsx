@@ -9,6 +9,7 @@ import {
   ListboxOptions,
 } from '@headlessui/react'
 import { ChevronDownIcon } from '@heroicons/react/20/solid'
+import UISpinner from './Spinner'
 
 export interface UISelectOption<T extends string = string> {
   value: T
@@ -22,6 +23,7 @@ export interface UISelectProps<T extends string = string> {
   label?: string
   className?: string
   disabled?: boolean
+  isLoading?: boolean
   size?: 'sm' | 'md'
 }
 
@@ -37,10 +39,12 @@ export default function UISelect<T extends string = string>({
   label,
   className = '',
   disabled = false,
+  isLoading = false,
   size = 'md',
 }: UISelectProps<T>) {
   const selectedOption =
     options.find((opt) => opt.value === value) || options[0]
+  const borderClass = isLoading ? 'border-brand/60' : 'border-border-default'
 
   return (
     <Field
@@ -54,11 +58,16 @@ export default function UISelect<T extends string = string>({
       ) : null}
       <Listbox value={value} onChange={onChange}>
         <ListboxButton
-          className={`relative w-full cursor-pointer rounded-control border border-border-default bg-canvas/80 ${selectSizes[size]} pr-8 text-left font-medium text-fg-primary shadow-xs transition-colors focus:outline-none data-hover:border-fg-muted/50 data-focus:border-brand data-focus:ring-2 data-focus:ring-brand/40 data-disabled:cursor-not-allowed data-disabled:opacity-50`}
+          aria-busy={isLoading || undefined}
+          className={`relative w-full cursor-pointer rounded-control border ${borderClass} bg-canvas/80 ${selectSizes[size]} pr-8 text-left font-medium text-fg-primary shadow-xs transition-colors focus:outline-none data-hover:border-fg-muted/50 data-focus:border-brand data-focus:ring-2 data-focus:ring-brand/40 data-disabled:cursor-not-allowed data-disabled:opacity-50`}
         >
           <span className="block truncate">{selectedOption?.label}</span>
           <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-fg-muted">
-            <ChevronDownIcon className="h-4 w-4" />
+            {isLoading ? (
+              <UISpinner size="sm" className="text-brand" />
+            ) : (
+              <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
+            )}
           </span>
         </ListboxButton>
 
