@@ -99,17 +99,22 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Ingelogd',
     renderMode: 'PPR + Suspense',
     summary:
-      'Persoonlijke kijklijst met client-side filters voor mediatype, periode en sortering.',
+      'Persoonlijke kijklijst met URL-gestuurde filters voor mediatype, genre, periode en sortering.',
     componentName: 'WatchlistGrid',
     propsSpec:
       'WatchlistGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
     dataDependencies: [
       'getWatchlist() (RLS: auth.uid() = user_id)',
-      'parseMediaFilters + filterAndSortMedia',
+      'parseMediaFilters + filterMediaWithLazyGenres (7d TMDB-cache alleen bij ?genre=)',
     ],
     connectedFeatures: ['WatchlistGrid', 'WatchlistCard', 'FilterBar'],
     connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
-    connectedIntegrations: ['Supabase (PostgreSQL + SSR Auth)', 'TMDB Image CDN (image.tmdb.org)', 'Vercel Platform & Image Optimization'],
+    connectedIntegrations: [
+      'Supabase (PostgreSQL + SSR Auth)',
+      'TMDB API v3 (Live JSON Data)',
+      'TMDB Image CDN (image.tmdb.org)',
+      'Vercel Platform & Image Optimization',
+    ],
     securityNotes:
       'Geïsoleerd via Supabase Row Level Security en auth.getUser(); niet-ingelogde gebruikers zien lege/login-guard.',
   },
@@ -121,17 +126,22 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Publiek',
     renderMode: 'PPR + Suspense',
     summary:
-      'Gedeelde lijst van aanraders voor vrienden met dezelfde filter- en sorteerbalk.',
+      'Gedeelde lijst van aanraders voor vrienden met dezelfde type-, genre-, periode- en sorteerfilters.',
     componentName: 'RecommendationGrid',
     propsSpec:
       'RecommendationGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
     dataDependencies: [
       'getRecommendations()',
-      'parseMediaFilters + filterAndSortMedia',
+      'parseMediaFilters + filterMediaWithLazyGenres (7d TMDB-cache alleen bij ?genre=)',
     ],
     connectedFeatures: ['RecommendationGrid', 'RecommendationCard', 'FilterBar'],
     connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
-    connectedIntegrations: ['Supabase (PostgreSQL + SSR Auth)', 'TMDB Image CDN (image.tmdb.org)', 'Vercel Platform & Image Optimization'],
+    connectedIntegrations: [
+      'Supabase (PostgreSQL + SSR Auth)',
+      'TMDB API v3 (Live JSON Data)',
+      'TMDB Image CDN (image.tmdb.org)',
+      'Vercel Platform & Image Optimization',
+    ],
     securityNotes:
       'Publiek leesbaar via RLS (anon + authenticated); mutaties zijn strikt voorbehouden aan administrators.',
   },
@@ -464,7 +474,8 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     boundary: 'Hybride (Server + Client)',
     propsInterfaces: ['WatchlistGridProps', 'WatchlistCardProps', 'WatchlistButtonProps'],
     summary: 'Persoonlijk kijklijst-raster en interactieve knop (toevoegen, gezien/te zien, verwijderen).',
-    dataFlow: 'WatchlistGrid combineert getWatchlist() + searchParams; WatchlistButton gebruikt useTransition + toast.',
+    dataFlow:
+      'WatchlistGrid combineert getWatchlist() + searchParams en laadt genres lazy (7d TMDB-cache) alleen bij ?genre=.',
   },
   {
     domain: 'recommendations',
@@ -472,15 +483,17 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     boundary: 'Hybride (Server + Client)',
     propsInterfaces: ['RecommendationGridProps', 'RecommendationCardProps', 'RecommendationButtonProps'],
     summary: 'Publiek overzicht van aanbevolen titels plus admin toggle-knop op detailpaginas.',
-    dataFlow: 'Grid haalt publieke aanbevelingen + filters parallel op; RecommendationButton muteert admin-only.',
+    dataFlow:
+      'Grid haalt publieke aanbevelingen + filters parallel op met lazy 7d TMDB genre-cache; RecommendationButton muteert admin-only.',
   },
   {
     domain: 'filtering',
     folderPath: 'components/features/filtering/',
     boundary: 'Client',
     propsInterfaces: ['FilterBarProps'],
-    summary: 'Gedeelde URL-gestuurde filterbalk (mediatype, periode, sortering) via UISelect.',
-    dataFlow: 'Synchroniseert met URL query parameters voor deelbare filterstaten zonder extra DB-roundtrip.',
+    summary: 'Gedeelde URL-gestuurde filterbalk (mediatype, genre, periode, sortering) via UISelect.',
+    dataFlow:
+      'Synchroniseert ?type, ?genre, ?sort en ?period in de URL en normaliseert Movie/TV genre-IDs atomair bij type-wissel.',
   },
   {
     domain: 'account',
@@ -700,8 +713,8 @@ export const INTEGRATION_SPECS: IntegrationSpec[] = [
     files: ['lib/tmdb/client.ts', 'lib/tmdb/queries.ts', 'types/tmdb.ts'],
     contracts: [
       'Enkele ingang fetchFromTmdb met URLSearchParams en AbortSignal.timeout(10_000)',
-      'Next.js fetch cache revalidate (3600s details/trending, 60s zoekresultaten)',
-      'Watchlist en Aanbevelingen bewaren een snapshot in Supabase en roepen deze API niet per bezoek aan',
+      'Next.js fetch cache revalidate (3600s details/trending, 60s zoekresultaten, 604800s lazy genre-lookup)',
+      'Watchlist en Aanbevelingen doen 0 TMDB-calls zonder genrefilter; alleen bij actief ?genre= draait een 7d-gecachte lookup',
     ],
   },
   {
