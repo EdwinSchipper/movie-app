@@ -1,8 +1,8 @@
 'use client'
 
-import { Suspense, useTransition } from 'react'
+import { Suspense, useOptimistic, useState, useTransition } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { UIButton, UISelect } from '@/components/ui'
+import { UIButton, UISelect, UISpinner } from '@/components/ui'
 import {
   MEDIA_TYPE_OPTIONS,
   SORT_ORDER_OPTIONS,
@@ -50,24 +50,33 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
     period: searchParams.get('period') ?? undefined,
   })
 
-  const genreOptions = getGenreOptionsForType(activeFilters.type)
+  const [optimisticFilters, setOptimisticFilters] = useOptimistic(activeFilters)
+  const [pendingKey, setPendingKey] = useState<keyof MediaFilters | 'reset' | null>(null)
+
+  const genreOptions = getGenreOptionsForType(optimisticFilters.type)
 
   const hasActiveFilters =
-    activeFilters.type !== DEFAULT_MEDIA_FILTERS.type ||
-    activeFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
-    activeFilters.sort !== DEFAULT_MEDIA_FILTERS.sort ||
-    activeFilters.period !== DEFAULT_MEDIA_FILTERS.period
+    optimisticFilters.type !== DEFAULT_MEDIA_FILTERS.type ||
+    optimisticFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
+    optimisticFilters.sort !== DEFAULT_MEDIA_FILTERS.sort ||
+    optimisticFilters.period !== DEFAULT_MEDIA_FILTERS.period
 
-  const pushUpdatedParams = (urlParams: URLSearchParams) => {
+  const pushUpdatedParams = (
+    urlParams: URLSearchParams,
+    nextFilters: MediaFilters,
+    triggeredKey: keyof MediaFilters
+  ) => {
     const queryString = urlParams.toString()
     const destinationPath = queryString ? `${pathname}?${queryString}` : pathname
 
+    setPendingKey(triggeredKey)
     startTransition(() => {
+      setOptimisticFilters(nextFilters)
       router.push(destinationPath, { scroll: false })
     })
   }
 
-  const updateParam = (key: keyof MediaFilters, value: string) => {
+  const updateParam = <K extends keyof MediaFilters>(key: K, value: MediaFilters[K]) => {
     const urlParams = new URLSearchParams(searchParams.toString())
 
     if (value === DEFAULT_MEDIA_FILTERS[key]) {
@@ -76,7 +85,14 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
       urlParams.set(key, value)
     }
 
-    pushUpdatedParams(urlParams)
+    pushUpdatedParams(
+      urlParams,
+      {
+        ...optimisticFilters,
+        [key]: value,
+      },
+      key
+    )
   }
 
   const handleTypeChange = (nextType: FilterMediaType) => {
@@ -88,54 +104,75 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
       urlParams.set('type', nextType)
     }
 
-    const normalizedGenre = normalizeGenreForType(activeFilters.genre, nextType)
+    const normalizedGenre = normalizeGenreForType(optimisticFilters.genre, nextType)
     if (normalizedGenre === DEFAULT_MEDIA_FILTERS.genre) {
       urlParams.delete('genre')
     } else {
       urlParams.set('genre', normalizedGenre)
     }
 
-    pushUpdatedParams(urlParams)
+    pushUpdatedParams(
+      urlParams,
+      {
+        ...optimisticFilters,
+        type: nextType,
+        genre: normalizedGenre,
+      },
+      'type'
+    )
   }
 
   const handleReset = () => {
+    setPendingKey('reset')
     startTransition(() => {
+      setOptimisticFilters(DEFAULT_MEDIA_FILTERS)
       router.push(pathname, { scroll: false })
     })
   }
 
+  const isGenreLoading =
+    isPending &&
+    (pendingKey === 'genre' || optimisticFilters.genre !== DEFAULT_MEDIA_FILTERS.genre)
+
   return (
-    <section className={`relative z-20 px-4 py-2 rounded-card border border-border-subtle bg-surface/60 ${className}`.trim()}>
+    <section
+      data-filter-pending={isPending ? 'true' : undefined}
+      className={`relative z-20 px-4 py-2 rounded-card border border-border-subtle bg-surface/60 ${className}`.trim()}
+    >
       <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4">
         <UISelect<FilterMediaType>
           label="Type"
-          value={activeFilters.type}
+          value={optimisticFilters.type}
           options={MEDIA_TYPE_OPTIONS}
           onChange={handleTypeChange}
+          isLoading={isPending && pendingKey === 'type'}
           className="w-36"
         />
 
         <UISelect<FilterGenre>
           label="Genre"
-          value={activeFilters.genre}
+          value={optimisticFilters.genre}
           options={genreOptions}
           onChange={(val) => updateParam('genre', val)}
+          isLoading={isPending && pendingKey === 'genre'}
           className="w-44"
         />
 
         <UISelect<FilterSortOrder>
           label="Sorteer op datum"
-          value={activeFilters.sort}
+          value={optimisticFilters.sort}
           options={SORT_ORDER_OPTIONS}
           onChange={(val) => updateParam('sort', val)}
+          isLoading={isPending && pendingKey === 'sort'}
           className="w-44"
         />
 
         <UISelect<FilterPeriod>
           label="Periode / Aantal"
-          value={activeFilters.period}
+          value={optimisticFilters.period}
           options={PERIOD_OPTIONS}
           onChange={(val) => updateParam('period', val)}
+          isLoading={isPending && pendingKey === 'period'}
           className="w-48"
         />
 
@@ -149,6 +186,17 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
           >
             Filters wissen
           </UIButton>
+        )}
+
+        {isPending && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="badge-surface h-9 mb-0.5 border-brand/40 text-fg-primary"
+          >
+            <UISpinner size="xs" className="text-brand" />
+            <span>{isGenreLoading ? 'Genres laden...' : 'Filteren...'}</span>
+          </div>
         )}
       </div>
     </section>

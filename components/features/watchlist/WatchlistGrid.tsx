@@ -74,7 +74,7 @@ export default function WatchlistGrid({
   searchParams,
 }: WatchlistGridProps) {
   return (
-    <section className="w-full max-w-6xl mx-auto px-4 py-20">
+    <section className="group/filter-view w-full max-w-6xl mx-auto px-4 py-20">
       <div className="mb-6">
         <h1 className="h1 mb-2">
           {heading}
@@ -84,9 +84,11 @@ export default function WatchlistGrid({
 
       <FilterBar className="mb-8" />
 
-      <Suspense fallback={<WatchlistGridSkeleton />}>
-        <WatchlistGridContent watchlistStatus={watchlistStatus} searchParams={searchParams} />
-      </Suspense>
+      <div className="transition-opacity duration-150 motion-reduce:transition-none group-has-data-[filter-pending=true]/filter-view:opacity-45 group-has-data-[filter-pending=true]/filter-view:pointer-events-none">
+        <Suspense fallback={<WatchlistGridSkeleton />}>
+          <WatchlistGridContent watchlistStatus={watchlistStatus} searchParams={searchParams} />
+        </Suspense>
+      </div>
     </section>
   )
 }
