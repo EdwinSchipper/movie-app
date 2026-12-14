@@ -29,8 +29,14 @@ export {
 export {
   DEFAULT_MEDIA_FILTERS,
   MEDIA_TYPE_OPTIONS,
+  MOVIE_GENRE_OPTIONS,
+  TV_GENRE_OPTIONS,
+  ALL_GENRE_OPTIONS,
   SORT_ORDER_OPTIONS,
   PERIOD_OPTIONS,
+  getGenreOptionsForType,
+  normalizeGenreForType,
   parseMediaFilters,
+  preFilterMediaCandidates,
   filterAndSortMedia,
 } from './filters'

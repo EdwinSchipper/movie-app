@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { getWatchlist } from '@/lib/watchlist'
-import { filterAndSortMedia, parseMediaFilters } from '@/lib/utils'
+import { filterMediaWithLazyGenres } from '@/lib/tmdb'
+import { parseMediaFilters } from '@/lib/utils'
 import { FilterBar } from '@/components/features/filtering'
 import type { MediaSearchParams, WatchlistStatus } from '@/types'
 import WatchlistCard from './WatchlistCard'
@@ -47,7 +48,7 @@ async function WatchlistGridContent({ watchlistStatus, searchParams }: Watchlist
   }
 
   const activeFilters = parseMediaFilters(resolvedParams)
-  const displayItems = filterAndSortMedia(statusFiltered, activeFilters)
+  const displayItems = await filterMediaWithLazyGenres(statusFiltered, activeFilters)
 
   if (displayItems.length === 0) {
     return (

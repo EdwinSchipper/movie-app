@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { getRecommendations } from '@/lib/recommendations'
-import { filterAndSortMedia, parseMediaFilters } from '@/lib/utils'
+import { filterMediaWithLazyGenres } from '@/lib/tmdb'
+import { parseMediaFilters } from '@/lib/utils'
 import { FilterBar } from '@/components/features/filtering'
 import type { MediaSearchParams } from '@/types'
 import RecommendationCard from './RecommendationCard'
@@ -43,7 +44,7 @@ async function RecommendationGridContent({ searchParams }: RecommendationContent
   }
 
   const activeFilters = parseMediaFilters(resolvedParams)
-  const displayItems = filterAndSortMedia(recommendations, activeFilters)
+  const displayItems = await filterMediaWithLazyGenres(recommendations, activeFilters)
 
   if (displayItems.length === 0) {
     return (
