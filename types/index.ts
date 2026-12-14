@@ -36,6 +36,7 @@ export type {
 
 export type {
   FilterMediaType,
+  FilterGenre,
   FilterSortOrder,
   FilterPeriod,
   MediaFilters,

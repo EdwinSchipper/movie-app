@@ -67,7 +67,13 @@ export interface PromisePatternSpec {
   behavior: string
 }
 
-export type TimelineFlowId = 'home' | 'movie-detail' | 'trending' | 'search' | 'admin'
+export type TimelineFlowId =
+  | 'home'
+  | 'movie-detail'
+  | 'trending'
+  | 'search'
+  | 'watchlist'
+  | 'admin'
 
 export type TimelineRoleView = 'guest' | 'user' | 'admin'
 

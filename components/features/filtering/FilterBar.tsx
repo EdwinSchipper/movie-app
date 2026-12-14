@@ -8,9 +8,12 @@ import {
   SORT_ORDER_OPTIONS,
   PERIOD_OPTIONS,
   DEFAULT_MEDIA_FILTERS,
+  getGenreOptionsForType,
+  normalizeGenreForType,
   parseMediaFilters,
 } from '@/lib/utils'
 import type {
+  FilterGenre,
   FilterMediaType,
   FilterPeriod,
   FilterSortOrder,
@@ -24,8 +27,9 @@ export interface FilterBarProps {
 function FilterBarSkeleton({ className = '' }: FilterBarProps) {
   return (
     <section className={`px-4 py-2 rounded-card border border-border-subtle bg-surface/60 ${className}`.trim()}>
-      <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4 animate-pulse">
+      <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4 animate-pulse motion-reduce:animate-none">
         <div className="w-36 h-14 bg-surface-hover rounded-control" />
+        <div className="w-44 h-14 bg-surface-hover rounded-control" />
         <div className="w-44 h-14 bg-surface-hover rounded-control" />
         <div className="w-48 h-14 bg-surface-hover rounded-control" />
       </div>
@@ -41,30 +45,57 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
 
   const activeFilters = parseMediaFilters({
     type: searchParams.get('type') ?? undefined,
+    genre: searchParams.get('genre') ?? undefined,
     sort: searchParams.get('sort') ?? undefined,
     period: searchParams.get('period') ?? undefined,
   })
 
+  const genreOptions = getGenreOptionsForType(activeFilters.type)
+
   const hasActiveFilters =
     activeFilters.type !== DEFAULT_MEDIA_FILTERS.type ||
+    activeFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
     activeFilters.sort !== DEFAULT_MEDIA_FILTERS.sort ||
     activeFilters.period !== DEFAULT_MEDIA_FILTERS.period
 
-  const updateParam = (key: keyof MediaFilters, value: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-
-    if (value === DEFAULT_MEDIA_FILTERS[key]) {
-      params.delete(key)
-    } else {
-      params.set(key, value)
-    }
-
-    const query = params.toString()
-    const targetUrl = query ? `${pathname}?${query}` : pathname
+  const pushUpdatedParams = (urlParams: URLSearchParams) => {
+    const queryString = urlParams.toString()
+    const destinationPath = queryString ? `${pathname}?${queryString}` : pathname
 
     startTransition(() => {
-      router.push(targetUrl, { scroll: false })
+      router.push(destinationPath, { scroll: false })
     })
+  }
+
+  const updateParam = (key: keyof MediaFilters, value: string) => {
+    const urlParams = new URLSearchParams(searchParams.toString())
+
+    if (value === DEFAULT_MEDIA_FILTERS[key]) {
+      urlParams.delete(key)
+    } else {
+      urlParams.set(key, value)
+    }
+
+    pushUpdatedParams(urlParams)
+  }
+
+  const handleTypeChange = (nextType: FilterMediaType) => {
+    const urlParams = new URLSearchParams(searchParams.toString())
+
+    if (nextType === DEFAULT_MEDIA_FILTERS.type) {
+      urlParams.delete('type')
+    } else {
+      urlParams.set('type', nextType)
+    }
+
+    const normalizedGenre = normalizeGenreForType(activeFilters.genre, nextType)
+    if (normalizedGenre === DEFAULT_MEDIA_FILTERS.genre) {
+      urlParams.delete('genre')
+    } else {
+      urlParams.set('genre', normalizedGenre)
+    }
+
+    pushUpdatedParams(urlParams)
   }
 
   const handleReset = () => {
@@ -80,8 +111,16 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
           label="Type"
           value={activeFilters.type}
           options={MEDIA_TYPE_OPTIONS}
-          onChange={(val) => updateParam('type', val)}
+          onChange={handleTypeChange}
           className="w-36"
+        />
+
+        <UISelect<FilterGenre>
+          label="Genre"
+          value={activeFilters.genre}
+          options={genreOptions}
+          onChange={(val) => updateParam('genre', val)}
+          className="w-44"
         />
 
         <UISelect<FilterSortOrder>

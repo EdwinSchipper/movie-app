@@ -862,6 +862,221 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
     ],
   },
   {
+    id: 'watchlist',
+    routePath: '/watchlist',
+    routeHref: '/watchlist',
+    label: 'Watchlist & Filters',
+    badge: 'URL Filters + Lazy 7d Cache',
+    scopeTone: 'brand',
+    summary:
+      'WatchlistGrid opent FilterBar (?type, ?genre, ?sort, ?period) parallel naast WatchlistGridContent; zonder actief genrefilter gebeuren er 0 TMDB-calls en bij ?genre= draait een lazy 7-dagen gecachte TMDB-lookup.',
+    keyTakeaway:
+      'Supabase blijft volledig vrij van extra genre-kolommen of migraties: pas wanneer ?genre= actief is verrijkt de server alleen de overgebleven kandidaten via een 7-dagen (604800s) gecachte TMDB-lookup met max 8 gelijktijdige requests.',
+    stages: [
+      {
+        id: 'watchlist-t0',
+        order: 'T0',
+        title: 'Sessiepoort',
+        subtitle: 'Proxy ververst auth-cookies vóór SSR zodat RLS-queries op /watchlist geldig zijn.',
+        gateTrigger: 'Request /watchlist?type=...&genre=...',
+        layout: 'single',
+        blocks: [
+          {
+            id: 'watchlist-proxy',
+            name: 'proxy(request)',
+            filePath: 'proxy.ts',
+            role: 'Proxy',
+            status: 'waiting',
+            statusLabel: 'Sessie-poort',
+            microNote: 'await updateSession()',
+            promises: [
+              {
+                call: 'await updateSession(request)',
+                status: 'waiting',
+                statusText: 'Ververst Supabase JWT vóór WatchlistPage',
+              },
+            ],
+            proceedsWhen: 'Zodra cookies ververst zijn, start WatchlistPage.',
+          },
+        ],
+      },
+      {
+        id: 'watchlist-t1',
+        order: 'T1',
+        title: 'Pure Shell & Parallelle Suspense-takken',
+        subtitle: 'WatchlistGrid opent FilterBar (Client URL-state) en het resultaten-grid onafhankelijk naast elkaar.',
+        gateTrigger: 'searchParams blijft ongeopende Promise in de shell',
+        layout: 'single',
+        blocks: [
+          {
+            id: 'watchlist-page-shell',
+            name: 'Page -> WatchlistGrid',
+            filePath: 'app/watchlist/page.tsx & components/features/watchlist/WatchlistGrid.tsx',
+            role: 'Page Shell',
+            status: 'direct',
+            statusLabel: 'Pure shell',
+            microNote: 'searchParams als Promise',
+            summary:
+              'De page-shell await searchParams niet zelf, zodat de kop en beide Suspense-grenzen direct onder PPR kunnen streamen. Exact dezelfde pipeline draait ook op /recommendations.',
+            proceedsWhen: 'Opent FilterBar en WatchlistGridContent tegelijk.',
+            childrenLayout: 'parallel',
+            childrenLabel: 'Twee onafhankelijke Suspense-grenzen',
+            children: [
+              {
+                id: 'watchlist-filterbar',
+                name: 'FilterBar -> FilterBarContent',
+                filePath: 'components/features/filtering/FilterBar.tsx',
+                role: 'Client Component',
+                status: 'interactive',
+                statusLabel: 'URL Filters',
+                microNote: '?type, ?genre, ?sort, ?period',
+                fallback: '<FilterBarSkeleton />',
+                summary:
+                  'Leest useSearchParams() binnen eigen <Suspense>, toont NL TMDB-genres passend bij Type (Alles / Films / Series) en normaliseert Movie/TV genre-IDs atomair bij een type-wissel.',
+                promises: [
+                  {
+                    call: 'getGenreOptionsForType(activeFilters.type)',
+                    status: 'direct',
+                    statusText: 'Past genre-keuzelijst direct aan op Alles, Films of Series',
+                  },
+                  {
+                    call: 'normalizeGenreForType(activeFilters.genre, nextType)',
+                    status: 'interactive',
+                    statusText: 'Vertaalt bijv. Actie (28) <-> Actie & Avontuur (10759) of reset ongeldige keuzes',
+                  },
+                  {
+                    call: 'startTransition(() => router.push(destinationPath))',
+                    status: 'interactive',
+                    statusText: 'Werkt URL query parameters bij zonder scroll-sprong',
+                  },
+                ],
+                proceedsWhen:
+                  'Elke dropdown-wijziging schrijft een deelbare URL weg en triggert een nieuwe gefilterde render.',
+              },
+              {
+                id: 'watchlist-grid-boundary',
+                name: 'Suspense (WatchlistGridContent)',
+                filePath: 'components/features/watchlist/WatchlistGrid.tsx',
+                role: 'Suspense Boundary',
+                status: 'waiting',
+                statusLabel: 'Streamt',
+                microNote: 'Wacht op DB + searchParams',
+                fallback: '<WatchlistGridSkeleton />',
+                proceedsWhen: 'Lost in stap T2 parallel getWatchlist() en searchParams op.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'watchlist-t2',
+        order: 'T2',
+        title: 'Parallelle Query & Lazy 7-Dagen Genre-Filter',
+        subtitle: 'Wissel van rol om RLS-opslag, lazy TMDB genre-verrijking en Auth Short-Circuiting te vergelijken.',
+        gateTrigger: 'Binnen <WatchlistGridSkeleton /> boundary',
+        layout: 'single',
+        connectFromBlockIds: ['watchlist-grid-boundary'],
+        blocks: [
+          {
+            id: 'watchlist-content-user',
+            name: 'WatchlistGridContent',
+            filePath: 'components/features/watchlist/WatchlistGrid.tsx',
+            role: 'Server Content',
+            status: 'parallel',
+            statusLabel: 'DB + Lazy Genre',
+            microNote: '0 TMDB-calls bij genre=all',
+            summary:
+              'Haalt watchlist-snapshots en URL-filters parallel op. Bij genre === "all" zijn er 0 TMDB-calls; alleen bij een actief ?genre= worden na type/datum-voorfiltering de genres opgehaald uit de 7-dagen TMDB Data Cache.',
+            promises: [
+              {
+                call: 'Promise.all([getWatchlist(), searchParams])',
+                status: 'parallel',
+                statusText: 'Supabase RLS-query (user_id = auth.uid()) en URL-filters tegelijk',
+              },
+              {
+                call: 'filterMediaWithLazyGenres(statusFiltered, activeFilters)',
+                status: 'cached',
+                statusText: '0 TMDB-calls bij Alle genres; anders voorfilteren + 7d (604800s) cache (max 8 parallel)',
+              },
+              {
+                call: 'filterAndSortMedia()',
+                status: 'direct',
+                statusText: 'Cross-type genre-matching (bijv. Sci-Fi 878/14 <-> TV 10765), periode & sortering',
+              },
+            ],
+            proceedsWhen:
+              'Zodra items gefilterd en gesorteerd zijn, rendert het poster-grid.',
+            childrenLayout: 'stack',
+            childrenLabel: 'Gefilterde weergave',
+            children: [
+              {
+                id: 'watchlist-cards-user',
+                name: 'WatchlistCard (Grid)',
+                filePath: 'components/features/watchlist/WatchlistCard.tsx',
+                role: 'Client Component',
+                status: 'direct',
+                statusLabel: 'Gefilterde posters',
+                microNote: 'Status-wissel & verwijderen',
+                promises: [
+                  {
+                    call: 'updateWatchlistStatusAction / removeFromWatchlistAction',
+                    status: 'interactive',
+                    statusText: 'Mutaties via Zod .safeParse(), RLS en revalidatePath()',
+                  },
+                ],
+                proceedsWhen: 'Toont posters met directe status- en verwijderacties + Toast-feedback.',
+              },
+            ],
+          },
+        ],
+        variantsByRole: {
+          guest: {
+            blocks: [
+              {
+                id: 'watchlist-content-guest',
+                name: 'WatchlistGridContent (Bezoeker)',
+                filePath: 'components/features/watchlist/WatchlistGrid.tsx',
+                role: 'Server Content',
+                status: 'short-circuit',
+                statusLabel: 'Kortgesloten',
+                microNote: '!user → [] (0 DB/TMDB calls)',
+                promises: [
+                  {
+                    call: 'const user = await getCurrentUser()',
+                    status: 'cached',
+                    statusText: 'Geeft null terug uit React.cache()',
+                  },
+                  {
+                    call: 'supabase.from("watchlist") & filterMediaWithLazyGenres()',
+                    status: 'short-circuit',
+                    statusText: 'OVERGESLAGEN door Auth Short-Circuiting in getWatchlist()',
+                  },
+                ],
+                proceedsWhen:
+                  'Retourneert direct een lege array zonder Supabase- of TMDB-verkeer.',
+                childrenLayout: 'stack',
+                childrenLabel: 'Resultaat bij !user',
+                children: [
+                  {
+                    id: 'watchlist-empty-guest',
+                    name: 'Lege Watchlist Staat',
+                    filePath: 'components/features/watchlist/WatchlistGrid.tsx',
+                    role: 'Server Content',
+                    status: 'direct',
+                    statusLabel: 'Publieke guard',
+                    microNote: '0 persoonlijke rijen',
+                    proceedsWhen:
+                      'Op /recommendations draait dezelfde FilterBar + lazy 7d genre-pipeline wél volledig publiek.',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    ],
+  },
+  {
     id: 'admin',
     routePath: '/admin',
     routeHref: '/admin',
