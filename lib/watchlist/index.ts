@@ -2,6 +2,7 @@ export {
   getWatchlist,
   getWatchlistStatus,
   isInWatchlist,
+  getTopWatchedGenres,
 } from './queries'
 
 export {

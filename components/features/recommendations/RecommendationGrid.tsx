@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { getRecommendations } from '@/lib/recommendations'
-import { filterMediaWithLazyGenres } from '@/lib/tmdb'
+import { filterMediaWithLazyGenres } from '@/lib/tmdb/genres'
 import { parseMediaFilters } from '@/lib/utils'
 import { FilterBar } from '@/components/features/filtering'
 import type { MediaSearchParams } from '@/types'

@@ -257,7 +257,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
         id: 'home-t2',
         order: 'T2',
         title: 'Dashboard-streams',
-        subtitle: 'TMDB Hero en Auth Cards draaien los van elkaar onder Dashboard.',
+        subtitle: 'TMDB Hero, Auth Cards en Top-3 bekeken genres draaien los van elkaar onder Dashboard.',
         gateTrigger: 'Parallel naast Header boundaries',
         layout: 'single',
         connectFromBlockIds: ['home-root-layout', 'home-root-layout-guest', 'home-root-layout-admin'],
@@ -269,11 +269,11 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
             role: 'Page Shell',
             status: 'direct',
             statusLabel: 'Heading direct',
-            microNote: '2 eigen Suspense-grenzen',
+            microNote: '3 eigen Suspense-grenzen',
             summary:
-              'Titel, subtitel en DashboardText verschijnen meteen zonder data-afhankelijkheid.',
+              'Titel, subtitel, DashboardText en de kop van DashboardGenres verschijnen meteen zonder op queries te wachten.',
             proceedsWhen:
-              'Opent twee onafhankelijke Suspense-blokken voor Hero en Cards.',
+              'Opent drie onafhankelijke Suspense-blokken voor Hero, Cards en Top-3 bekeken genres.',
             childrenLayout: 'parallel',
             childrenLabel: 'Splitsing onder Dashboard',
             children: [
@@ -314,6 +314,30 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 ],
                 proceedsWhen:
                   'Rendert 3 kaarten; Watchlist-link is /watchlist (ingelogd) of /login?next=/watchlist.',
+              },
+              {
+                id: 'home-genres-block',
+                name: 'DashboardGenres -> DashboardGenresContent',
+                filePath: 'components/features/dashboard/DashboardGenres.tsx',
+                role: 'Server Content',
+                status: 'parallel',
+                statusLabel: 'RPC + 7d Cache',
+                microNote: 'getTopWatchedGenres(3)',
+                fallback: '<DashboardGenresSkeleton />',
+                promises: [
+                  {
+                    call: "supabase.rpc('get_watched_media_counts')",
+                    status: 'parallel',
+                    statusText: 'Geanonimiseerde telling (status = watched) over alle gebruikers (Zero-PII)',
+                  },
+                  {
+                    call: 'aggregateTopGenresFromMediaCounts(counts, 3)',
+                    status: 'cached',
+                    statusText: 'Server-only lib/tmdb/genres.ts (7d 604800s cache, max 8 parallel)',
+                  },
+                ],
+                proceedsWhen:
+                  'Streamt 3 progress bars met genrenaam, #genreId, aantal bekeken items en percentage.',
               },
             ],
           },

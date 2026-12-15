@@ -41,8 +41,8 @@ In dit project hanteren we de officiële standaarden van **Supabase met Next.js 
   - Reguliere applicatie- en servercode gebruikt uitsluitend de publieke `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
   - De `SUPABASE_SERVICE_ROLE_KEY` mag NOOIT in client-code voorkomen of naar de browser lekken.
 
-- **Row Level Security (RLS), RBAC & Schema Bronwaarheid (`supabase/schema.sql`)**:
-  - Elke tabel (`profiles`, `watchlist`, `recommendations`) MOET RLS ingeschakeld hebben (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`) en gedocumenteerd zijn in [`supabase/schema.sql`](../../supabase/schema.sql).
+- **Row Level Security (RLS) & RBAC**:
+  - Elke tabel (`profiles`, `watchlist`, `recommendations`) MOET RLS ingeschakeld hebben (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`) in Supabase.
   - Gebruikersdata is geïsoleerd via `auth.uid() = user_id` (en `auth.uid() = id` op `profiles`).
   - Publieke aanbevelingen (`recommendations`) hebben read-toegang voor `anon`/`authenticated` en write-toegang uitsluitend voor admins (`isAdmin()`).
 

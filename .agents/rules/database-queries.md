@@ -25,6 +25,3 @@ In dit project hanteren we strikte kwaliteits-, veiligheids- en performance-eise
 - Alle TMDB API v3 requests lopen uitsluitend server-side via één centrale helper (`fetchFromTmdb` in `lib/tmdb/client.ts`) met veilige `URLSearchParams`-encoding, een request-timeout (`AbortSignal.timeout(TMDB_REQUEST_TIMEOUT_MS)` van `10_000ms`) en `env.tmdb.apiKey` uit `@/lib/env`; publieke TMDB queries wonen in `lib/tmdb/queries.ts` (gewrapt in `React.cache()`).
 - **Error-Semantiek (`404` vs. Runtime/API-fout)**: gebruik `allowNotFound: true` op detail- en find-queries zodat alleen HTTP `404` gecontroleerd `null` oplevert (voor `notFound()`); vang API-fouten (`500`, `429`, timeouts) nooit stilzwijgend af als een `404` maar gooi de `Error` door naar Next.js Error Boundaries.
 - Pas Next.js cache-revalidatie toe (`next: { revalidate }`) en definieer realistische nullable eigenschappen (`?: ... | null`) in `types/tmdb.ts` zodat ontbrekende TMDB-velden nooit tot runtime crashes leiden.
-
-## 5. Database Schema Bronwaarheid (`supabase/schema.sql`)
-- Houd [`supabase/schema.sql`](../../supabase/schema.sql) altijd 1-op-1 gesynchroniseerd met alle PostgreSQL tabellen (`profiles`, `watchlist`, `recommendations`), constraints, indexen, RLS-policies, triggers (`on_auth_user_created`) en RPC-functies (`set_user_role`).

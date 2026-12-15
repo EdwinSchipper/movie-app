@@ -34,6 +34,7 @@ export {
   ALL_GENRE_OPTIONS,
   SORT_ORDER_OPTIONS,
   PERIOD_OPTIONS,
+  getGenreLabelById,
   getGenreOptionsForType,
   normalizeGenreForType,
   parseMediaFilters,

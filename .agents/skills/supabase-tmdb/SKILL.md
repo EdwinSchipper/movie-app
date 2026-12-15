@@ -18,7 +18,7 @@ description: Supabase SSR (@supabase/ssr, proxy.ts, PKCE auth, RLS, RBAC), TMDB 
 - **Proxy Sessieverversing**: [`proxy.ts`](../../../proxy.ts) delegeert naar `updateSession()` in [`lib/supabase/proxy.ts`](../../../lib/supabase/proxy.ts) zodat sessie-cookies ververst worden vóór SSR rendering.
 - **Modulaire Scheiding & Memoization**: elke domeinmap (`auth/`, `account/`, `admin/`, `watchlist/`, `recommendations/`) splitst lezende `queries.ts` (`'use server'` + `React.cache()`), muterende `actions.ts` (`'use server'`) en een expliciete `index.ts` barrel; valideer gebruikers op de server uitsluitend met `supabase.auth.getUser()` (nooit `getSession()`) via `getCurrentUser()`, `getAppUser()` en `isAdmin()` in [`lib/auth/queries.ts`](../../../lib/auth/queries.ts).
 - **PKCE & Redirects**: [`app/(auth)/auth/callback/route.ts`](../../../app/(auth)/auth/callback/route.ts) wisselt `?code=` in via `exchangeCodeForSession()` en gebruikt altijd `getSafeRedirectPath()` uit `@/lib/utils`.
-- **Zero-Wildcard, Schema Bronwaarheid & Parallel Queries**: vraag altijd expliciete kolommen op (nooit `.select('*')`), gebruik `.maybeSingle()` bij unieke records, korte-sluit bij `user === null` (Auth Short-Circuiting), voer onafhankelijke calls parallel uit via `Promise.all`, en houd [`supabase/schema.sql`](../../../supabase/schema.sql) 1-op-1 gesynchroniseerd met alle tabellen, RLS-policies en RPC's (`set_user_role`).
+- **Zero-Wildcard & Parallel Queries**: vraag altijd expliciete kolommen op (nooit `.select('*')`), gebruik `.maybeSingle()` bij unieke records, korte-sluit bij `user === null` (Auth Short-Circuiting) en voer onafhankelijke calls parallel uit via `Promise.all`.
 
 ### TMDB API v3 (`lib/tmdb/`) & Isomorfe Helpers (`lib/utils/`)
 
