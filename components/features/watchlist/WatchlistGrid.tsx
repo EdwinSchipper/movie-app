@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { getWatchlist } from '@/lib/watchlist'
-import { filterMediaWithLazyGenres } from '@/lib/tmdb'
+import { filterMediaWithLazyGenres } from '@/lib/tmdb/genres'
 import { parseMediaFilters } from '@/lib/utils'
 import { FilterBar } from '@/components/features/filtering'
 import type { MediaSearchParams, WatchlistStatus } from '@/types'

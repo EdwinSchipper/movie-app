@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { mediaActionPayloadSchema, type MediaActionPayload } from './media'
+import {
+  mediaActionPayloadSchema,
+  type MediaActionPayload,
+  type MediaType,
+} from './media'
 
 export const watchlistStatusSchema = z.enum(['want_to_watch', 'watching', 'watched'], {
   error: 'Ongeldige watchlist status.',
@@ -20,4 +24,17 @@ export interface WatchlistItem extends MediaActionPayload {
 
 export interface AddWatchlistInput extends MediaActionPayload {
   status?: WatchlistStatus
+}
+
+export interface WatchedMediaCount {
+  tmdb_id: number
+  media_type: MediaType
+  watch_count: number
+}
+
+export interface WatchedGenreStat {
+  genreId: number
+  genreName: string
+  watchedCount: number
+  percentage: number
 }

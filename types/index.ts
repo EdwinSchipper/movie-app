@@ -27,6 +27,8 @@ export {
   type WatchlistStatus,
   type WatchlistItem,
   type AddWatchlistInput,
+  type WatchedMediaCount,
+  type WatchedGenreStat,
 } from './watchlist'
 
 export type {

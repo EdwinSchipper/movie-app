@@ -5,6 +5,7 @@ import { getMediaDetailHref } from '@/lib/utils'
 import DashboardCard, { type DashboardCardProps } from './DashboardCard'
 import DashboardHero from './DashboardHero'
 import DashboardText from './DashboardText'
+import DashboardGenres from './DashboardGenres'
 
 export interface DashboardProps {
   heading: string
@@ -110,6 +111,11 @@ export default function Dashboard({
       <Suspense fallback={<DashboardCardsSkeleton />}>
         <DashboardCardsContent />
       </Suspense>
+
+      <DashboardGenres
+        heading="Meest bekeken genres"
+        description="Dit zijn de meest bekeken genres van dit moment."
+      />
 
       <DashboardText
         heading="Front-end Ontwikkeling & Next.js"

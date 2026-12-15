@@ -112,6 +112,16 @@ const VALID_FILTER_GENRES = new Set<FilterGenre>([
   ...TV_GENRE_OPTIONS.map((option) => option.value),
 ])
 
+const GENRE_LABELS_BY_ID = new Map<number, string>(
+  [...MOVIE_GENRE_OPTIONS, ...TV_GENRE_OPTIONS]
+    .filter((option) => option.value !== 'all')
+    .map((option) => [Number(option.value), option.label])
+)
+
+export function getGenreLabelById(genreId: number): string | null {
+  return GENRE_LABELS_BY_ID.get(genreId) ?? null
+}
+
 const GENRE_EQUIVALENT_IDS: Partial<Record<FilterGenre, number[]>> = {
   '28': [28, 10759],
   '12': [12, 10759],
