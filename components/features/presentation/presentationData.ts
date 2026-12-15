@@ -16,18 +16,19 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Publiek',
     renderMode: 'PPR + Suspense',
     summary:
-      'Startpagina met hero-spotlight van de #1 trending film en snelle navigatiekaarten.',
+      'Startpagina met hero-spotlight van de #1 trending film, navigatiekaarten en Top-3 meest bekeken genres over alle gebruikers.',
     componentName: 'Dashboard',
     propsSpec: 'DashboardProps { heading: string; subheading?: string }',
     dataDependencies: [
       "getTrendingMovies('day') via lib/tmdb",
       'getAppUser() via lib/auth',
+      'getTopWatchedGenres(3) via lib/watchlist + lib/tmdb/genres',
     ],
-    connectedFeatures: ['Dashboard', 'DashboardHero', 'DashboardCard'],
+    connectedFeatures: ['Dashboard', 'DashboardHero', 'DashboardCard', 'DashboardText', 'DashboardGenres'],
     connectedUiPrimitives: ['UIButton (binnen DashboardHero & DashboardCard)'],
     connectedIntegrations: ['TMDB API v3 (Live JSON Data)', 'TMDB Image CDN (image.tmdb.org)', 'Supabase (PostgreSQL + SSR Auth)', 'Vercel Platform & Image Optimization'],
     securityNotes:
-      'Auth-status bepaalt alleen de Watchlist-knoplink (/watchlist vs /login?next=/watchlist); geen gevoelige data voor bezoekers.',
+      'Auth-status bepaalt alleen de Watchlist-knoplink; genre-stats komen uit de geanonimiseerde get_watched_media_counts RPC zonder user_id of PII.',
   },
   {
     path: '/trending',
@@ -393,9 +394,9 @@ export const UI_PRIMITIVE_SPECS: UiPrimitiveSpec[] = [
     name: 'UISelect',
     filePath: 'components/ui/Select.tsx',
     propsInterface: 'UISelectProps<T extends string>',
-    keyProps: ['value: T', 'options: UISelectOption<T>[]', 'onChange: (value: T) => void', 'label?', 'size?: sm | md', 'disabled?', 'className?'],
+    keyProps: ['value: T', 'options: UISelectOption<T>[]', 'onChange: (value: T) => void', 'label?', 'size?: sm | md', 'isLoading?', 'disabled?', 'className?'],
     foundation: '@headlessui/react Field, Label, Listbox, ListboxButton, ListboxOptions, ListboxOption',
-    summary: 'Toegankelijke custom dropdown voor filter- en statusselectie zonder native <select>.',
+    summary: 'Toegankelijke custom dropdown voor filter- en statusselectie met optionele spinner-laadstatus.',
     usedIn: ['FilterBar', 'AccountWatchlistCard'],
   },
   {
@@ -413,8 +414,8 @@ export const UI_PRIMITIVE_SPECS: UiPrimitiveSpec[] = [
     propsInterface: 'UISpinnerProps',
     keyProps: ['size?: xs | sm | md | lg', 'className?'],
     foundation: 'Enig toegestaan inline <svg> icoon in components/ui/',
-    summary: 'Animatie-indicator voor laadstatussen zoals opslaan en zoeken.',
-    usedIn: ['AccountSettings', 'UserRoleForm'],
+    summary: 'Animatie-indicator voor laadstatussen zoals opslaan, filteren en zoeken.',
+    usedIn: ['UISelect', 'FilterBar', 'AccountSettings', 'UserRoleForm'],
   },
   {
     name: 'ToastProvider & useToast',
@@ -432,9 +433,9 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     domain: 'dashboard',
     folderPath: 'components/features/dashboard/',
     boundary: 'Server + Suspense',
-    propsInterfaces: ['DashboardProps', 'DashboardHeroProps', 'DashboardCardProps'],
-    summary: 'Rendert hero-film (#1 trending vandaag met LCP preload) en drie navigatiekaarten.',
-    dataFlow: 'Twee aparte <Suspense> streams: DashboardHeroContent en DashboardCardsContent.',
+    propsInterfaces: ['DashboardProps', 'DashboardHeroProps', 'DashboardCardProps', 'DashboardTextProps', 'DashboardGenresProps'],
+    summary: 'Rendert hero-film (#1 trending vandaag met LCP preload), drie navigatiekaarten, projecttoelichting en Top-3 bekeken genres.',
+    dataFlow: 'Drie aparte <Suspense> streams: DashboardHeroContent, DashboardCardsContent en het zelfvoorzienende DashboardGenres.',
   },
   {
     domain: 'trending-movies',
@@ -585,10 +586,10 @@ export const SCOPE_BOUNDARY_SPECS: ScopeBoundarySpec[] = [
   {
     title: 'PostgreSQL Row Level Security (RLS) & RBAC',
     layer: 'Database Autorisatie',
-    enforcement: 'supabase/schema.sql + isAdmin()',
+    enforcement: 'Supabase RLS policies + isAdmin()',
     summary:
       'Alle tabellen (profiles, watchlist, recommendations) draaien onder RLS. Admins krijgen extra beveiliging via is_admin() en notFound() op /admin/*.',
-    files: ['supabase/schema.sql', 'lib/admin/actions.ts', 'app/(admin)/admin/page.tsx'],
+    files: ['lib/auth/queries.ts', 'lib/admin/actions.ts', 'app/(admin)/admin/page.tsx'],
     guarantees: [
       'Watchlist-rijen strikt geisoleerd op auth.uid() = user_id',
       'Rolpromotie uitsluitend via security definer RPC set_user_role()',
@@ -698,11 +699,11 @@ export const INTEGRATION_SPECS: IntegrationSpec[] = [
     category: 'Database & Auth',
     summary:
       'Verzorgt gebruikersregistratie (PKCE e-mailverificatie), sessiecookies via @supabase/ssr en relationele opslag met Row Level Security.',
-    files: ['lib/supabase/server.ts', 'lib/supabase/client.ts', 'lib/supabase/proxy.ts', 'supabase/schema.sql'],
+    files: ['lib/supabase/server.ts', 'lib/supabase/client.ts', 'lib/supabase/proxy.ts'],
     contracts: [
       'Tabellen: public.profiles, public.watchlist, public.recommendations',
       'Trigger on_auth_user_created synchroniseert auth.users automatisch naar profiles',
-      'RPC public.set_user_role() synchroniseert rolwijziging naar profiles en app_metadata',
+      'RPC public.set_user_role() en public.get_watched_media_counts() onder security definer',
     ],
   },
   {
@@ -710,7 +711,7 @@ export const INTEGRATION_SPECS: IntegrationSpec[] = [
     category: 'Externe API',
     summary:
       'Centrale server-side data-laag voor trending films/series, detailpaginas, globale HeaderSearch en IMDb-id lookups in nl-NL.',
-    files: ['lib/tmdb/client.ts', 'lib/tmdb/queries.ts', 'types/tmdb.ts'],
+    files: ['lib/tmdb/client.ts', 'lib/tmdb/queries.ts', 'lib/tmdb/genres.ts', 'types/tmdb.ts'],
     contracts: [
       'Enkele ingang fetchFromTmdb met URLSearchParams en AbortSignal.timeout(10_000)',
       'Next.js fetch cache revalidate (3600s details/trending, 60s zoekresultaten, 604800s lazy genre-lookup)',

@@ -54,6 +54,9 @@ export async function addToWatchlist(
   }
 
   revalidatePath(pathToRevalidate)
+  if (payload.status === 'watched') {
+    revalidatePath('/')
+  }
   return { success: true }
 }
 
@@ -104,6 +107,7 @@ export async function updateWatchlistStatus(
   }
 
   revalidatePath(pathToRevalidate)
+  revalidatePath('/')
   return { success: true }
 }
 
@@ -142,5 +146,6 @@ export async function removeFromWatchlist(
   }
 
   revalidatePath(pathToRevalidate)
+  revalidatePath('/')
   return { success: true }
 }

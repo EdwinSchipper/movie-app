@@ -3,7 +3,20 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
-import type { MediaType, WatchlistItem, WatchlistStatus } from '@/types'
+import { aggregateTopGenresFromMediaCounts } from '@/lib/tmdb/genres'
+import type {
+  MediaType,
+  WatchedGenreStat,
+  WatchedMediaCount,
+  WatchlistItem,
+  WatchlistStatus,
+} from '@/types'
+
+interface RawWatchedMediaCountRow {
+  tmdb_id: number
+  media_type: MediaType
+  watch_count: number | string
+}
 
 export const getWatchlist = cache(async (): Promise<WatchlistItem[]> => {
   const user = await getCurrentUser()
@@ -64,4 +77,26 @@ export const isInWatchlist = cache(async (
 ): Promise<boolean> => {
   const status = await getWatchlistStatus(tmdbId, mediaType)
   return status !== null
+})
+
+export const getTopWatchedGenres = cache(async (
+  limit: number = 3
+): Promise<WatchedGenreStat[]> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_watched_media_counts')
+
+  if (error) {
+    console.error('Fout bij ophalen bekeken media-aantallen:', error.message)
+    return []
+  }
+
+  const normalizedCounts: WatchedMediaCount[] = ((data as RawWatchedMediaCountRow[] | null) ?? [])
+    .map((row) => ({
+      tmdb_id: Number(row.tmdb_id),
+      media_type: row.media_type,
+      watch_count: Number(row.watch_count),
+    }))
+    .filter((row) => row.watch_count > 0)
+
+  return aggregateTopGenresFromMediaCounts(normalizedCounts, limit)
 })
