@@ -1,11 +1,13 @@
 import { cache } from 'react'
 import {
   DEFAULT_MEDIA_FILTERS,
+  MOVIE_GENRE_OPTIONS,
   filterAndSortMedia,
   getGenreLabelById,
   preFilterMediaCandidates,
 } from '@/lib/utils'
 import type {
+  FeaturedRecommendationItem,
   FilterableMediaItem,
   Genre,
   MediaFilters,
@@ -16,8 +18,33 @@ import type {
 import { fetchFromTmdb } from './client'
 
 const TMDB_GENRE_REVALIDATE_SECONDS = 604800
+const TMDB_DISCOVER_REVALIDATE_SECONDS = 3600
 const TMDB_GENRE_CONCURRENCY = 8
 const TMDB_MAX_LAZY_GENRE_ITEMS = 250
+
+const VALID_MOVIE_GENRE_IDS = new Set<number>(
+  MOVIE_GENRE_OPTIONS
+    .filter((option) => option.value !== 'all')
+    .map((option) => Number(option.value))
+)
+
+const TV_TO_MOVIE_GENRE_IDS: Record<number, number[]> = {
+  10759: [28, 12],
+  10765: [878, 14],
+  10768: [10752],
+  10762: [10751],
+}
+
+interface TmdbDiscoverMovieRow {
+  id: number
+  title: string
+  poster_path?: string | null
+  backdrop_path?: string | null
+  release_date?: string | null
+  vote_average?: number | null
+  overview?: string | null
+  genre_ids?: number[] | null
+}
 
 const getMediaGenreIds = cache(async (
   tmdbId: number,
@@ -115,6 +142,123 @@ export async function filterMediaWithLazyGenres<
 
   const enrichedCandidates = await enrichMediaItemsWithGenres(preFilteredCandidates)
   return filterAndSortMedia(enrichedCandidates, activeFilters)
+}
+
+function resolveDiscoverMovieGenreIds(topGenres: WatchedGenreStat[]): number[] {
+  const movieGenreIds: number[] = []
+
+  for (const stat of topGenres) {
+    const candidates = VALID_MOVIE_GENRE_IDS.has(stat.genreId)
+      ? [stat.genreId]
+      : (TV_TO_MOVIE_GENRE_IDS[stat.genreId] ?? [])
+
+    for (const candidateId of candidates) {
+      if (!movieGenreIds.includes(candidateId)) {
+        movieGenreIds.push(candidateId)
+      }
+    }
+  }
+
+  return movieGenreIds
+}
+
+function buildMovieGenreLabels(
+  genreIds: number[] | null | undefined,
+  preferredGenreIds: Set<number>,
+  maxLabels: number = 2
+): string[] {
+  if (!Array.isArray(genreIds) || genreIds.length === 0) {
+    return []
+  }
+
+  const orderedIds = [...genreIds].sort((idA, idB) => {
+    const aPreferred = preferredGenreIds.has(idA) ? 0 : 1
+    const bPreferred = preferredGenreIds.has(idB) ? 0 : 1
+    return aPreferred - bPreferred
+  })
+
+  const labels: string[] = []
+  for (const genreId of orderedIds) {
+    const label = getGenreLabelById(genreId)
+    if (label && !labels.includes(label)) {
+      labels.push(label)
+    }
+    if (labels.length >= maxLabels) {
+      break
+    }
+  }
+
+  return labels
+}
+
+export async function discoverRecommendedMovies(options: {
+  topGenres: WatchedGenreStat[]
+  watchedCounts?: WatchedMediaCount[]
+  excludeHeroMovieId?: number | null
+  limit?: number
+}): Promise<FeaturedRecommendationItem[]> {
+  const normalizedLimit = Number.isFinite(options.limit) ? Math.trunc(options.limit ?? 4) : 4
+  const safeLimit = Math.min(12, Math.max(1, normalizedLimit))
+
+  const discoverGenreIds = resolveDiscoverMovieGenreIds(options.topGenres).slice(0, 2)
+  const preferredGenreSet = new Set<number>(discoverGenreIds)
+
+  const queryParams: Record<string, string> = {
+    sort_by: 'popularity.desc',
+    'vote_average.gte': '7.2',
+    'vote_count.gte': '400',
+    include_adult: 'false',
+    page: '1',
+  }
+
+  if (discoverGenreIds.length > 0) {
+    queryParams.with_genres = discoverGenreIds.join('|')
+  }
+
+  let results: TmdbDiscoverMovieRow[] = []
+
+  try {
+    const data = await fetchFromTmdb<{ results?: TmdbDiscoverMovieRow[] }>(
+      '/discover/movie',
+      queryParams,
+      { revalidate: TMDB_DISCOVER_REVALIDATE_SECONDS }
+    )
+    results = data.results ?? []
+  } catch (error) {
+    console.warn(
+      'Kon aanbevolen films via TMDB Discover niet ophalen:',
+      error instanceof Error ? error.message : 'Onbekende fout'
+    )
+    return []
+  }
+
+  const candidates = results.filter(
+    (movie) =>
+      Boolean(movie.backdrop_path) &&
+      movie.id !== options.excludeHeroMovieId
+  )
+
+  const watchedMovieIds = new Set<number>(
+    (options.watchedCounts ?? [])
+      .filter((row) => row.media_type === 'movie')
+      .map((row) => row.tmdb_id)
+  )
+
+  const freshMovies = candidates.filter((movie) => !watchedMovieIds.has(movie.id))
+  const alreadyWatchedMovies = candidates.filter((movie) => watchedMovieIds.has(movie.id))
+  const selectedMovies = [...freshMovies, ...alreadyWatchedMovies].slice(0, safeLimit)
+
+  return selectedMovies.map((movie): FeaturedRecommendationItem => ({
+    tmdb_id: movie.id,
+    media_type: 'movie',
+    title: movie.title,
+    poster_path: movie.poster_path ?? null,
+    backdrop_path: movie.backdrop_path ?? null,
+    release_date: movie.release_date ?? null,
+    vote_average: movie.vote_average ?? null,
+    overview: movie.overview ?? null,
+    genreLabels: buildMovieGenreLabels(movie.genre_ids, preferredGenreSet, 2),
+  }))
 }
 
 export async function aggregateTopGenresFromMediaCounts(

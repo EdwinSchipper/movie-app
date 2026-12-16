@@ -6,6 +6,7 @@ import DashboardCard, { type DashboardCardProps } from './DashboardCard'
 import DashboardHero from './DashboardHero'
 import DashboardText from './DashboardText'
 import DashboardGenres from './DashboardGenres'
+import DashboardRecommendations from './DashboardRecommendations'
 
 export interface DashboardProps {
   heading: string
@@ -122,6 +123,8 @@ export default function Dashboard({
       <Suspense fallback={<DashboardHeroSkeleton />}>
         <DashboardHeroContent />
       </Suspense>
+
+      <DashboardRecommendations heading="Aanbevolen voor jou" />
 
       <div className="mb-10">
         <h1 className="h1 mb-2">

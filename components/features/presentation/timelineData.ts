@@ -257,7 +257,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
         id: 'home-t2',
         order: 'T2',
         title: 'Dashboard-streams',
-        subtitle: 'TMDB Hero, Auth Cards en Top-3 bekeken genres draaien los van elkaar onder Dashboard.',
+        subtitle: 'Hero, 4 uitgelichte aanraders, Auth Cards en Top-3 bekeken genres draaien parallel onder Dashboard.',
         gateTrigger: 'Parallel naast Header boundaries',
         layout: 'single',
         connectFromBlockIds: ['home-root-layout', 'home-root-layout-guest', 'home-root-layout-admin'],
@@ -269,11 +269,11 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
             role: 'Page Shell',
             status: 'direct',
             statusLabel: 'Heading direct',
-            microNote: '3 eigen Suspense-grenzen',
+            microNote: '4 eigen Suspense-grenzen',
             summary:
-              'Titel, subtitel, DashboardText en de kop van DashboardGenres verschijnen meteen zonder op queries te wachten.',
+              'Titel, subtitel, DashboardText (met stack-badges) en de sectiekoppen verschijnen meteen zonder op queries te wachten.',
             proceedsWhen:
-              'Opent drie onafhankelijke Suspense-blokken voor Hero, Cards en Top-3 bekeken genres.',
+              'Opent vier onafhankelijke Suspense-blokken voor Hero, Aanraders, Cards en Top-3 bekeken genres.',
             childrenLayout: 'parallel',
             childrenLabel: 'Splitsing onder Dashboard',
             children: [
@@ -283,18 +283,42 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 filePath: 'components/features/dashboard/Dashboard.tsx',
                 role: 'Server Content',
                 status: 'parallel',
-                statusLabel: 'TMDB live',
-                microNote: "getTrendingMovies('day')",
+                statusLabel: 'TMDB + Auth',
+                microNote: 'Promise.all (trending + user)',
                 fallback: '<DashboardHeroSkeleton />',
                 promises: [
                   {
-                    call: "await getTrendingMovies('day')",
+                    call: "Promise.all([getTrendingMovies('day'), getAppUser()])",
                     status: 'parallel',
-                    statusText: 'TMDB API v3 (revalidate: 3600s)',
+                    statusText: 'TMDB trending (3600s) + gecachte user voor Watchlist CTA',
                   },
                 ],
                 proceedsWhen:
-                  'Zodra TMDB antwoordt, streamt DashboardHero met LCP preload-afbeelding.',
+                  'Streamt 2-koloms Hero met CTA-knoppen en LCP preload-afbeelding.',
+              },
+              {
+                id: 'home-recommendations-block',
+                name: 'DashboardRecommendations -> Content',
+                filePath: 'components/features/dashboard/DashboardRecommendations.tsx',
+                role: 'Server Content',
+                status: 'parallel',
+                statusLabel: 'TMDB Discover',
+                microNote: 'discoverRecommendedMovies(4)',
+                fallback: '<DashboardRecommendationsSkeleton />',
+                promises: [
+                  {
+                    call: 'getTopWatchedGenres(3) + getWatchedMediaCounts()',
+                    status: 'cached',
+                    statusText: 'Deelt exact dezelfde React.cache() RPC-Promise met DashboardGenres',
+                  },
+                  {
+                    call: "fetchFromTmdb('/discover/movie', { with_genres, vote_average.gte: '7.2' })",
+                    status: 'parallel',
+                    statusText: 'Publieke TMDB Discover (3600s cache), sluit Hero-film & reeds bekeken titels uit',
+                  },
+                ],
+                proceedsWhen:
+                  'Streamt 4 nieuwe hooggewaardeerde 16:9 kaarten passend bij de populairste community-genres.',
               },
               {
                 id: 'home-cards-block',

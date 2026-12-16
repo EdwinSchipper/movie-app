@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { getTopWatchedGenres } from '@/lib/watchlist'
+import { getTopWatchedGenres } from '@/lib/watchlist/stats'
 
 export interface DashboardGenresProps {
   heading: string

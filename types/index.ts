@@ -34,6 +34,7 @@ export {
 export type {
   RecommendationItem,
   AddRecommendationInput,
+  FeaturedRecommendationItem,
 } from './recommendations'
 
 export type {
