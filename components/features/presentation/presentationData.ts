@@ -16,15 +16,24 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Publiek',
     renderMode: 'PPR + Suspense',
     summary:
-      'Startpagina met hero-spotlight van de #1 trending film, navigatiekaarten en Top-3 meest bekeken genres over alle gebruikers.',
+      'Startpagina met vernieuwde Hero, 4 uitgelichte aanbevelingen met genres en rating, navigatiekaarten en Top-3 meest bekeken genres.',
     componentName: 'Dashboard',
     propsSpec: 'DashboardProps { heading: string; subheading?: string }',
     dataDependencies: [
       "getTrendingMovies('day') via lib/tmdb",
       'getAppUser() via lib/auth',
-      'getTopWatchedGenres(3) via lib/watchlist + lib/tmdb/genres',
+      'getGenreBasedRecommendations(4) via lib/watchlist/stats + TMDB /discover/movie',
+      'getTopWatchedGenres(3) via lib/watchlist/stats + lib/tmdb/genres',
     ],
-    connectedFeatures: ['Dashboard', 'DashboardHero', 'DashboardCard', 'DashboardText', 'DashboardGenres'],
+    connectedFeatures: [
+      'Dashboard',
+      'DashboardHero',
+      'DashboardRecommendations',
+      'DashboardRecommendationCard',
+      'DashboardCard',
+      'DashboardText',
+      'DashboardGenres',
+    ],
     connectedUiPrimitives: ['UIButton (binnen DashboardHero & DashboardCard)'],
     connectedIntegrations: ['TMDB API v3 (Live JSON Data)', 'TMDB Image CDN (image.tmdb.org)', 'Supabase (PostgreSQL + SSR Auth)', 'Vercel Platform & Image Optimization'],
     securityNotes:
@@ -433,9 +442,19 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     domain: 'dashboard',
     folderPath: 'components/features/dashboard/',
     boundary: 'Server + Suspense',
-    propsInterfaces: ['DashboardProps', 'DashboardHeroProps', 'DashboardCardProps', 'DashboardTextProps', 'DashboardGenresProps'],
-    summary: 'Rendert hero-film (#1 trending vandaag met LCP preload), drie navigatiekaarten, projecttoelichting en Top-3 bekeken genres.',
-    dataFlow: 'Drie aparte <Suspense> streams: DashboardHeroContent, DashboardCardsContent en het zelfvoorzienende DashboardGenres.',
+    propsInterfaces: [
+      'DashboardProps',
+      'DashboardHeroProps',
+      'DashboardRecommendationsProps',
+      'DashboardRecommendationCardProps',
+      'DashboardCardProps',
+      'DashboardTextProps',
+      'DashboardGenresProps',
+    ],
+    summary:
+      'Rendert responsive Hero met LCP preload, 4 uitgelichte 16:9 aanraders (backdrop, genres, rating), drie navigatiekaarten, stack-badges en Top-3 bekeken genres.',
+    dataFlow:
+      'Vier onafhankelijke <Suspense> streams: DashboardHeroContent, DashboardRecommendations, DashboardCardsContent en DashboardGenres.',
   },
   {
     domain: 'trending-movies',
