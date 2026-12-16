@@ -12,3 +12,8 @@ export interface AddRecommendationInput extends MediaActionPayload {
   sender_name?: string | null
   receiver_name?: string | null
 }
+
+export interface FeaturedRecommendationItem extends MediaActionPayload {
+  backdrop_path?: string | null
+  genreLabels: string[]
+}
