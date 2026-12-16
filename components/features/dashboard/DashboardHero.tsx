@@ -1,22 +1,22 @@
 import Image from 'next/image'
+import Link from 'next/link'
+import { FireIcon } from '@heroicons/react/20/solid'
 import { UIButton } from '@/components/ui'
 import { getTmdbImageUrl, formatReleaseYear, formatRating } from '@/lib/utils'
 
 export interface DashboardHeroProps {
-  title: string
-  description: string
-  href: string
-  buttonText: string
+  watchlistHref: string
+  featuredTitle: string
+  featuredHref: string
   backdropPath?: string | null
   voteAverage?: number | null
   releaseDate?: string | null
 }
 
 export default function DashboardHero({
-  title,
-  description,
-  href,
-  buttonText,
+  watchlistHref,
+  featuredTitle,
+  featuredHref,
   backdropPath,
   voteAverage,
   releaseDate,
@@ -26,47 +26,80 @@ export default function DashboardHero({
   const formattedVote = formatRating(voteAverage, '')
 
   return (
-    <div className="relative w-full overflow-hidden rounded-hero bg-surface text-fg-primary shadow-lg mb-10 min-h-80 md:min-h-96 flex items-end border border-border-subtle">
-      {backdropUrl && (
-        <Image
-          src={backdropUrl}
-          alt={title}
-          fill
-          sizes="(max-width: 1200px) 100vw, 1152px"
-          className="object-cover object-center"
-          priority
-        />
-      )}
+    <div className="w-full text-fg-primary mb-14 py-4 lg:py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12">
+        <div className="lg:col-span-7 space-y-5">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-fg-primary">
+            Stop met eindeloos scrollen.
+            <span className="block mt-1">Start met kijken.</span>
+          </h2>
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
-      <div className="absolute inset-0 hidden md:block bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
+          <p className="max-w-xl text-sm sm:text-base text-fg-secondary leading-relaxed">
+            Ontdek wat nu trending is, bewaar je favorieten in één slimme watchlist en
+            deel je beste kijktips direct met vrienden. Geen ruis, alleen goede verhalen.
+          </p>
 
-      <div className="relative z-10 p-6 md:p-10 max-w-2xl">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium mb-3">
-          <span className="badge-brand">
-            🔥 #1 Trending Vandaag
-          </span>
-          {releaseYear && (
-            <span className="label-meta">{releaseYear}</span>
-          )}
-          {formattedVote && (
-            <span className="text-brand font-semibold">
-              ★ {formattedVote}
-            </span>
-          )}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <UIButton
+              href="/trending"
+              variant="primary"
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              Verken trending titels
+            </UIButton>
+
+            <UIButton
+              href={watchlistHref}
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              Mijn watchlist
+            </UIButton>
+          </div>
         </div>
 
-        <h2 className="h1 mb-3">
-          {title}
-        </h2>
+        <div className="lg:col-span-5">
+          <Link
+            href={featuredHref}
+            className="group relative block aspect-video w-full overflow-hidden rounded-card border border-border-default bg-canvas shadow-xl"
+          >
+            {backdropUrl && (
+              <Image
+                src={backdropUrl}
+                alt={featuredTitle}
+                fill
+                sizes="(max-width: 1024px) 100vw, 520px"
+                className="object-cover object-center transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                preload
+              />
+            )}
 
-        <p className="text-sm md:text-base text-fg-secondary leading-relaxed line-clamp-3 mb-6">
-          {description}
-        </p>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
 
-        <UIButton href={href} variant="primary" size="lg">
-          {buttonText}
-        </UIButton>
+            <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-10">
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-border-default bg-canvas/85 px-3 py-1 text-xs font-semibold text-brand backdrop-blur-sm">
+                <FireIcon className="icon-xs text-brand" aria-hidden="true" />
+                <span>Nu Trending</span>
+              </span>
+            </div>
+
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+              <p className="h3 truncate">{featuredTitle}</p>
+              <div className="mt-1 flex items-center gap-2 text-xs text-fg-secondary">
+                {releaseYear && <span>{releaseYear}</span>}
+                {formattedVote && (
+                  <span className="font-semibold text-brand">
+                    <span aria-hidden="true">★ </span>
+                    <span className="sr-only">Beoordeling: </span>
+                    {formattedVote}
+                  </span>
+                )}
+              </div>
+            </div>
+          </Link>
+        </div>
       </div>
     </div>
   )

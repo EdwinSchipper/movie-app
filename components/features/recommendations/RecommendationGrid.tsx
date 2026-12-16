@@ -69,7 +69,7 @@ export default function RecommendationGrid({
   searchParams,
 }: RecommendationGridProps) {
   return (
-    <section className="group/filter-view w-full max-w-6xl mx-auto px-4 py-20">
+    <section className="group/filter-view w-full max-w-7xl mx-auto px-4 py-20">
       <div className="mb-6">
         <h1 className="h1 mb-2">
           {heading}
