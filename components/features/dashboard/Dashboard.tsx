@@ -14,7 +14,27 @@ export interface DashboardProps {
 
 function DashboardHeroSkeleton() {
   return (
-    <div className="w-full rounded-hero bg-surface border border-border-subtle animate-pulse motion-reduce:animate-none mb-10 min-h-80 md:min-h-96" />
+    <div className="w-full mb-14 py-4 lg:py-8 animate-pulse motion-reduce:animate-none">
+      <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12">
+        <div className="lg:col-span-7 space-y-5">
+          <div className="space-y-2.5">
+            <div className="h-10 sm:h-12 w-4/5 rounded-control bg-surface" />
+            <div className="h-10 sm:h-12 w-3/5 rounded-control bg-surface" />
+          </div>
+          <div className="space-y-2 max-w-xl">
+            <div className="h-4 w-full rounded-control bg-surface-hover" />
+            <div className="h-4 w-5/6 rounded-control bg-surface-hover" />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <div className="h-11 w-full sm:w-52 rounded-control bg-surface" />
+            <div className="h-11 w-full sm:w-40 rounded-control bg-surface-hover" />
+          </div>
+        </div>
+        <div className="lg:col-span-5">
+          <div className="aspect-video w-full rounded-card bg-surface border border-border-subtle" />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -32,7 +52,10 @@ function DashboardCardsSkeleton() {
 }
 
 async function DashboardHeroContent() {
-  const movies = await getTrendingMovies('day')
+  const [movies, user] = await Promise.all([
+    getTrendingMovies('day'),
+    getAppUser(),
+  ])
   const featuredMovie = movies.find((movie) => movie.backdrop_path) ?? movies[0]
 
   if (!featuredMovie) {
@@ -41,10 +64,9 @@ async function DashboardHeroContent() {
 
   return (
     <DashboardHero
-      title={featuredMovie.title}
-      description={featuredMovie.overview || 'Bekijk nu de populairste film van vandaag.'}
-      href={getMediaDetailHref('movie', featuredMovie.id)}
-      buttonText="Bekijk film"
+      watchlistHref={user ? '/watchlist' : '/login?next=/watchlist'}
+      featuredTitle={featuredMovie.title}
+      featuredHref={getMediaDetailHref('movie', featuredMovie.id)}
       backdropPath={featuredMovie.backdrop_path}
       voteAverage={featuredMovie.vote_average}
       releaseDate={featuredMovie.release_date}
