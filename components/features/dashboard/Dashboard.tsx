@@ -96,7 +96,7 @@ export default function Dashboard({
   subheading,
 }: DashboardProps) {
   return (
-    <section className="w-full max-w-6xl mx-auto px-4 py-20">
+    <section className="w-full max-w-7xl mx-auto px-4 py-20">
       <Suspense fallback={<DashboardHeroSkeleton />}>
         <DashboardHeroContent />
       </Suspense>
@@ -112,16 +112,21 @@ export default function Dashboard({
         <DashboardCardsContent />
       </Suspense>
 
-      <DashboardGenres
-        heading="Meest bekeken genres"
-        description="Dit zijn de meest bekeken genres van dit moment."
-      />
 
-      <DashboardText
-        heading="Front-end Ontwikkeling & Next.js"
-        description="Ik bouw deze app met veel plezier in Next.js en gebruik hem op dit moment voor presentaties rondom Front-end Ontwikkeling. Het project is nog volop in ontwikkeling, met als doel om de app later ook via Google Play uit te brengen. Het idee is simpel: geen eindeloos scrollen of verloren kijktips in groepschats meer, maar één overzichtelijke plek voor trending films en series, je eigen watchlist en aanraders voor vrienden. Onder de motorkap werkt alles samen via de Next.js App Router, React 19, TypeScript, Tailwind CSS v4, Supabase en de TMDB API."
-      />
-
+      <div className="flex flex-col md:flex-row gap-12 md:gap-24">
+        <div className="flex-1 min-w-0">
+          <DashboardGenres
+            heading="Meest bekeken genres"
+            description="Dit zijn de meest bekeken genres van dit moment."
+          />
+        </div>
+        <div className="flex-1 min-w-0">
+          <DashboardText
+            heading="Front-end Ontwikkeling & Next.js"
+            description="Ik bouw deze app met veel plezier in Next.js en gebruik hem op dit moment voor presentaties rondom Front-end Ontwikkeling. Het project is nog volop in ontwikkeling, met als doel om de app later ook via Google Play uit te brengen. Het idee is simpel: geen eindeloos scrollen of verloren kijktips in groepschats meer, maar één overzichtelijke plek voor trending films en series, je eigen watchlist en aanraders voor vrienden. Onder de motorkap werkt alles samen via de Next.js App Router, React 19, TypeScript, Tailwind CSS v4, Supabase en de TMDB API."
+          />
+        </div>
+      </div>
     </section>
   )
 }
