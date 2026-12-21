@@ -19,14 +19,11 @@ function UserListSkeleton() {
 }
 
 async function UserListContent() {
-  const [isAuthorized, users] = await Promise.all([
-    isAdmin(),
-    getAdminUsers(),
-  ])
-
-  if (!isAuthorized) {
+  if (!(await isAdmin())) {
     notFound()
   }
+
+  const users = await getAdminUsers()
 
   return <UserList users={users} />
 }

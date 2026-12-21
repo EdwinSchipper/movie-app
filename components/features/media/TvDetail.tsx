@@ -60,7 +60,7 @@ async function TvDetailContent({ params }: TvDetailProps) {
               fill
               sizes="(max-width: 768px) 100vw, 33vw"
               className="object-cover"
-              priority
+              preload
             />
           ) : (
             <div className="flex items-center justify-center h-full text-fg-muted">
