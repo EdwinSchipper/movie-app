@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { cacheLife } from 'next/cache'
 import {
   DEFAULT_MEDIA_FILTERS,
   MOVIE_GENRE_OPTIONS,
@@ -16,6 +17,7 @@ import type {
   MediaSearchParams,
   MediaSortGroup,
   MediaType,
+  Movie,
   WatchedGenreStat,
   WatchedMediaCount,
 } from '@/types'
@@ -168,6 +170,30 @@ export async function resolveFilteredMediaGroups<
   const sortedItems = await filterMediaWithLazyGenres(items, activeFilters)
 
   return groupMediaBySort(sortedItems, activeFilters.sort)
+}
+
+export async function getCachedDailyTrendingMovies(): Promise<Movie[]> {
+  'use cache'
+
+  try {
+    const data = await fetchFromTmdb<{ results?: Movie[] }>('/trending/movie/day')
+    const results = data.results ?? []
+
+    if (results.length === 0) {
+      cacheLife('minutes')
+      return []
+    }
+
+    cacheLife('hours')
+    return results
+  } catch (error) {
+    console.warn(
+      'Kon dagelijkse trending films niet ophalen:',
+      error instanceof Error ? error.message : 'Onbekende fout'
+    )
+    cacheLife('minutes')
+    return []
+  }
 }
 
 function resolveDiscoverMovieGenreIds(topGenres: WatchedGenreStat[]): number[] {

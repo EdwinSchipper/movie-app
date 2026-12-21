@@ -11,7 +11,7 @@ interface DashboardGenresListProps {
   limit?: number
 }
 
-function DashboardGenresSkeleton({ limit = 3 }: DashboardGenresListProps) {
+function DashboardGenresSkeleton({ limit = 5 }: DashboardGenresListProps) {
   return (
     <div className="mt-6 space-y-4 animate-pulse motion-reduce:animate-none">
       {Array.from({ length: limit }).map((_, i) => (
@@ -27,7 +27,7 @@ function DashboardGenresSkeleton({ limit = 3 }: DashboardGenresListProps) {
   )
 }
 
-async function DashboardGenresContent({ limit = 3 }: DashboardGenresListProps) {
+async function DashboardGenresContent({ limit = 5 }: DashboardGenresListProps) {
   const topGenres = await getTopWatchedGenres(limit)
 
   if (topGenres.length === 0) {
@@ -76,7 +76,7 @@ async function DashboardGenresContent({ limit = 3 }: DashboardGenresListProps) {
 export default function DashboardGenres({
   heading,
   description,
-  limit = 3,
+  limit = 5,
 }: DashboardGenresProps) {
   return (
     <div className="my-20">
