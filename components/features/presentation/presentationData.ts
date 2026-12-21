@@ -115,9 +115,16 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'WatchlistGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
     dataDependencies: [
       'getWatchlist() (RLS: auth.uid() = user_id)',
-      'parseMediaFilters + filterMediaWithLazyGenres (7d TMDB-cache alleen bij ?genre=)',
+      'resolveFilteredMediaGroups (7d TMDB-cache alleen bij ?genre= of ?sort=genre)',
     ],
-    connectedFeatures: ['WatchlistGrid', 'WatchlistCard', 'FilterBar'],
+    connectedFeatures: [
+      'WatchlistGrid',
+      'WatchlistCard',
+      'FilteredMediaSection',
+      'FilterBar',
+      'GroupedMediaSections',
+      'SortGroupDivider',
+    ],
     connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
     connectedIntegrations: [
       'Supabase (PostgreSQL + SSR Auth)',
@@ -142,9 +149,16 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'RecommendationGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
     dataDependencies: [
       'getRecommendations()',
-      'parseMediaFilters + filterMediaWithLazyGenres (7d TMDB-cache alleen bij ?genre=)',
+      'resolveFilteredMediaGroups (7d TMDB-cache alleen bij ?genre= of ?sort=genre)',
     ],
-    connectedFeatures: ['RecommendationGrid', 'RecommendationCard', 'FilterBar'],
+    connectedFeatures: [
+      'RecommendationGrid',
+      'RecommendationCard',
+      'FilteredMediaSection',
+      'FilterBar',
+      'GroupedMediaSections',
+      'SortGroupDivider',
+    ],
     connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
     connectedIntegrations: [
       'Supabase (PostgreSQL + SSR Auth)',
@@ -509,12 +523,17 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
   {
     domain: 'filtering',
     folderPath: 'components/features/filtering/',
-    boundary: 'Client',
-    propsInterfaces: ['FilterBarProps'],
+    boundary: 'Hybride (Server + Client)',
+    propsInterfaces: [
+      'FilterBarProps',
+      'FilteredMediaSectionProps',
+      'GroupedMediaSectionsProps',
+      'SortGroupDividerProps',
+    ],
     summary:
-      'Gedeelde URL-gestuurde filterbalk (type, genre, periode via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton).',
+      'Gedeelde URL-gestuurde filterbalk (type, genre, periode via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton) plus SortGroupDivider sectiekoppen.',
     dataFlow:
-      'Synchroniseert ?type, ?genre, ?sort (standaard A-Z) en ?period optimistisch in de URL en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
+      'Synchroniseert ?type, ?genre, ?sort (standaard A-Z) en ?period optimistisch in de URL, groepeert resultaten via groupMediaBySort en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
   },
   {
     domain: 'account',

@@ -30,9 +30,9 @@ export default function RecommendationCard({ item }: RecommendationCardProps) {
         )}
       </div>
 
-      <h2 className="mt-2 h5 line-clamp-1 group-hover:text-accent-blue-hover transition-colors">
+      <h3 className="mt-2 h5 line-clamp-1 group-hover:text-accent-blue-hover transition-colors">
         {item.title}
-      </h2>
+      </h3>
     </Link>
   )
 }

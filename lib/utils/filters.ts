@@ -6,6 +6,7 @@ import type {
   FilterSortOrder,
   FilterableMediaItem,
   MediaFilters,
+  MediaSortGroup,
   RawMediaFilterParams,
   SortFilterOption,
 } from '@/types'
@@ -409,4 +410,116 @@ export function filterAndSortMedia<T extends FilterableMediaItem>(
 
     return compareByTitle(itemA, itemB)
   })
+}
+
+function resolveSortGroupMeta(
+  item: FilterableMediaItem,
+  sort: FilterSortOrder
+): { key: string; heading: string } {
+  if (sort === 'genre') {
+    const firstGenreId = item.genre_ids?.[0]
+    const genreLabel =
+      typeof firstGenreId === 'number' ? getGenreLabelById(firstGenreId) : null
+
+    if (!genreLabel) {
+      return { key: 'genre-unknown', heading: 'Overig' }
+    }
+
+    return {
+      key: `genre-${genreLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      heading: genreLabel,
+    }
+  }
+
+  if (sort === 'rating') {
+    const rawRating =
+      typeof item.vote_average === 'number' &&
+      Number.isFinite(item.vote_average) &&
+      item.vote_average > 0
+        ? item.vote_average
+        : null
+
+    if (rawRating === null) {
+      return { key: 'rating-none', heading: 'Geen beoordeling' }
+    }
+
+    const roundedRating = Math.min(10, Math.round(rawRating * 10) / 10)
+    const upperBound = Math.min(10, Math.max(1, Math.ceil(roundedRating)))
+    const heading =
+      upperBound === 1
+        ? '0 – 1'
+        : `${(upperBound - 1 + 0.1).toFixed(1)} – ${upperBound}`
+
+    return {
+      key: `rating-${upperBound}`,
+      heading,
+    }
+  }
+
+  if (sort === 'desc' || sort === 'asc') {
+    const timestamp = item.release_date ? Date.parse(item.release_date) : NaN
+    const releaseYear = !isNaN(timestamp)
+      ? formatReleaseYear(item.release_date, '')
+      : ''
+
+    if (!releaseYear) {
+      return { key: 'year-unknown', heading: 'Onbekend jaar' }
+    }
+
+    return {
+      key: `year-${releaseYear}`,
+      heading: releaseYear,
+    }
+  }
+
+  const trimmedTitle = (item.title ?? '').trim()
+  if (!trimmedTitle) {
+    return { key: 'letter-unknown', heading: 'Overig' }
+  }
+
+  const baseFirstChar = trimmedTitle
+    .charAt(0)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+
+  if (/^[A-Z]$/.test(baseFirstChar)) {
+    return {
+      key: `letter-${baseFirstChar}`,
+      heading: baseFirstChar,
+    }
+  }
+
+  return {
+    key: 'letter-0-9',
+    heading: '0 – 9',
+  }
+}
+
+export function groupMediaBySort<T extends FilterableMediaItem>(
+  items: T[],
+  sort: FilterSortOrder = DEFAULT_MEDIA_FILTERS.sort
+): MediaSortGroup<T>[] {
+  if (items.length === 0) {
+    return []
+  }
+
+  const groupsByKey = new Map<string, MediaSortGroup<T>>()
+
+  for (const item of items) {
+    const { key, heading } = resolveSortGroupMeta(item, sort)
+    const existingGroup = groupsByKey.get(key)
+
+    if (existingGroup) {
+      existingGroup.items.push(item)
+    } else {
+      groupsByKey.set(key, {
+        key,
+        heading,
+        items: [item],
+      })
+    }
+  }
+
+  return Array.from(groupsByKey.values())
 }
