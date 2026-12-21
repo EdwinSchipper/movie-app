@@ -511,9 +511,10 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     folderPath: 'components/features/filtering/',
     boundary: 'Client',
     propsInterfaces: ['FilterBarProps'],
-    summary: 'Gedeelde URL-gestuurde filterbalk (mediatype, genre, periode, sortering) via UISelect.',
+    summary:
+      'Gedeelde URL-gestuurde filterbalk (type, genre, periode via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton).',
     dataFlow:
-      'Synchroniseert ?type, ?genre, ?sort en ?period in de URL en normaliseert Movie/TV genre-IDs atomair bij type-wissel.',
+      'Synchroniseert ?type, ?genre, ?sort (standaard A-Z) en ?period optimistisch in de URL en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
   },
   {
     domain: 'account',

@@ -41,11 +41,13 @@ export type {
   FilterMediaType,
   FilterGenre,
   FilterSortOrder,
+  SelectableSortOrder,
   FilterPeriod,
   MediaFilters,
   RawMediaFilterParams,
   MediaSearchParams,
   FilterOption,
+  SortFilterOption,
   FilterableMediaItem,
 } from './filters'
 

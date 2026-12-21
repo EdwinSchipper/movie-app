@@ -32,7 +32,9 @@ export type FilterGenre =
   | '10767'
   | '10768'
 
-export type FilterSortOrder = 'desc' | 'asc'
+export type FilterSortOrder = 'title' | 'genre' | 'rating' | 'desc' | 'asc'
+
+export type SelectableSortOrder = Exclude<FilterSortOrder, 'asc'>
 
 export type FilterPeriod = 'all' | 'last_month' | 'this_year' | 'last_year' | 'last_10'
 
@@ -52,10 +54,17 @@ export type MediaSearchParams = Promise<RawMediaFilterParams>
 export interface FilterOption<T extends string = string> {
   value: T
   label: string
+  ariaLabel?: string
+}
+
+export interface SortFilterOption extends FilterOption<SelectableSortOrder> {
+  ariaLabel: string
 }
 
 export interface FilterableMediaItem {
+  title?: string | null
   media_type: MediaType
   release_date?: string | null
+  vote_average?: number | null
   genre_ids?: number[] | null
 }

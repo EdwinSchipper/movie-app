@@ -7,13 +7,14 @@ import type {
   FilterableMediaItem,
   MediaFilters,
   RawMediaFilterParams,
+  SortFilterOption,
 } from '@/types'
 import { formatReleaseYear } from './format'
 
 export const DEFAULT_MEDIA_FILTERS: MediaFilters = {
   type: 'all',
   genre: 'all',
-  sort: 'desc',
+  sort: 'title',
   period: 'all',
 }
 
@@ -94,9 +95,27 @@ export const ALL_GENRE_OPTIONS: FilterOption<FilterGenre>[] = [
   { value: '37', label: 'Western' },
 ]
 
-export const SORT_ORDER_OPTIONS: FilterOption<FilterSortOrder>[] = [
-  { value: 'desc', label: 'Nieuwste eerst' },
-  { value: 'asc', label: 'Oudste eerst' },
+export const SORT_ORDER_OPTIONS: SortFilterOption[] = [
+  {
+    value: 'title',
+    label: 'A-Z',
+    ariaLabel: 'Sorteer alfabetisch van A tot Z',
+  },
+  {
+    value: 'genre',
+    label: 'Genre',
+    ariaLabel: 'Sorteer op hoofdgenre',
+  },
+  {
+    value: 'rating',
+    label: 'Rating',
+    ariaLabel: 'Sorteer op hoogste beoordeling',
+  },
+  {
+    value: 'desc',
+    label: 'Datum',
+    ariaLabel: 'Sorteer op nieuwste releasedatum',
+  },
 ]
 
 export const PERIOD_OPTIONS: FilterOption<FilterPeriod>[] = [
@@ -199,13 +218,19 @@ export function parseMediaFilters(
   const genre = normalizeGenreForType(parsedGenre, type)
 
   const sort: FilterSortOrder =
-    rawSort === 'asc' || rawSort === 'desc' ? rawSort : DEFAULT_MEDIA_FILTERS.sort
+    rawSort === 'title' ||
+      rawSort === 'genre' ||
+      rawSort === 'rating' ||
+      rawSort === 'desc' ||
+      rawSort === 'asc'
+      ? rawSort
+      : DEFAULT_MEDIA_FILTERS.sort
 
   const period: FilterPeriod =
     rawPeriod === 'last_month' ||
-    rawPeriod === 'this_year' ||
-    rawPeriod === 'last_year' ||
-    rawPeriod === 'last_10'
+      rawPeriod === 'this_year' ||
+      rawPeriod === 'last_year' ||
+      rawPeriod === 'last_10'
       ? rawPeriod
       : DEFAULT_MEDIA_FILTERS.period
 
@@ -229,7 +254,7 @@ function createTypeAndPeriodMatcher(
 
     if (filters.period === 'last_month') {
       if (!item.release_date || !item.release_date.trim()) return false
-      const releaseTime = new Date(item.release_date).getTime()
+      const releaseTime = Date.parse(item.release_date)
       if (isNaN(releaseTime)) return false
       return releaseTime >= oneMonthAgoTime && releaseTime <= nowTime
     }
@@ -262,6 +287,87 @@ export function preFilterMediaCandidates<T extends FilterableMediaItem>(
   return items.filter(matchesTypeAndPeriod)
 }
 
+function compareByTitle(
+  itemA: FilterableMediaItem,
+  itemB: FilterableMediaItem
+): number {
+  const titleA = (itemA.title ?? '').trim()
+  const titleB = (itemB.title ?? '').trim()
+
+  if (!titleA && !titleB) return 0
+  if (!titleA) return 1
+  if (!titleB) return -1
+
+  return titleA.localeCompare(titleB, 'nl-NL', {
+    sensitivity: 'base',
+    numeric: true,
+  })
+}
+
+function compareByReleaseDate(
+  itemA: FilterableMediaItem,
+  itemB: FilterableMediaItem,
+  direction: 'asc' | 'desc'
+): number {
+  const timeA = itemA.release_date ? Date.parse(itemA.release_date) : NaN
+  const timeB = itemB.release_date ? Date.parse(itemB.release_date) : NaN
+
+  const isInvalidA = isNaN(timeA)
+  const isInvalidB = isNaN(timeB)
+
+  if (isInvalidA && isInvalidB) return compareByTitle(itemA, itemB)
+  if (isInvalidA) return 1
+  if (isInvalidB) return -1
+
+  const dateDiff = direction === 'asc' ? timeA - timeB : timeB - timeA
+  return dateDiff !== 0 ? dateDiff : compareByTitle(itemA, itemB)
+}
+
+function compareByLeadingGenre(
+  itemA: FilterableMediaItem,
+  itemB: FilterableMediaItem
+): number {
+  const firstGenreIdA = itemA.genre_ids?.[0]
+  const firstGenreIdB = itemB.genre_ids?.[0]
+
+  const labelA =
+    typeof firstGenreIdA === 'number' ? getGenreLabelById(firstGenreIdA) : null
+  const labelB =
+    typeof firstGenreIdB === 'number' ? getGenreLabelById(firstGenreIdB) : null
+
+  if (!labelA && !labelB) return compareByTitle(itemA, itemB)
+  if (!labelA) return 1
+  if (!labelB) return -1
+
+  const genreDiff = labelA.localeCompare(labelB, 'nl-NL', { sensitivity: 'base' })
+  return genreDiff !== 0 ? genreDiff : compareByTitle(itemA, itemB)
+}
+
+function compareByRating(
+  itemA: FilterableMediaItem,
+  itemB: FilterableMediaItem
+): number {
+  const ratingA =
+    typeof itemA.vote_average === 'number' &&
+      Number.isFinite(itemA.vote_average) &&
+      itemA.vote_average > 0
+      ? itemA.vote_average
+      : null
+  const ratingB =
+    typeof itemB.vote_average === 'number' &&
+      Number.isFinite(itemB.vote_average) &&
+      itemB.vote_average > 0
+      ? itemB.vote_average
+      : null
+
+  if (ratingA === null && ratingB === null) return compareByTitle(itemA, itemB)
+  if (ratingA === null) return 1
+  if (ratingB === null) return -1
+
+  const ratingDiff = ratingB - ratingA
+  return ratingDiff !== 0 ? ratingDiff : compareByTitle(itemA, itemB)
+}
+
 export function filterAndSortMedia<T extends FilterableMediaItem>(
   items: T[],
   filters: Partial<MediaFilters> = {}
@@ -273,31 +379,34 @@ export function filterAndSortMedia<T extends FilterableMediaItem>(
 
   const matchesTypeAndPeriod = createTypeAndPeriodMatcher(activeFilters)
 
-  const result = items
-    .filter((item) => {
-      if (!matchesTypeAndPeriod(item)) {
-        return false
-      }
+  const filteredItems = items.filter((item) => {
+    if (!matchesTypeAndPeriod(item)) {
+      return false
+    }
 
-      return matchesGenreFilter(item.genre_ids, activeFilters.genre)
-    })
-    .sort((itemA, itemB) => {
-      const timeA = itemA.release_date ? new Date(itemA.release_date).getTime() : NaN
-      const timeB = itemB.release_date ? new Date(itemB.release_date).getTime() : NaN
+    return matchesGenreFilter(item.genre_ids, activeFilters.genre)
+  })
 
-      const isInvalidA = isNaN(timeA)
-      const isInvalidB = isNaN(timeB)
+  const boundedItems =
+    activeFilters.period === 'last_10'
+      ? filteredItems
+        .sort((itemA, itemB) => compareByReleaseDate(itemA, itemB, 'desc'))
+        .slice(0, 10)
+      : filteredItems
 
-      if (isInvalidA && isInvalidB) return 0
-      if (isInvalidA) return 1
-      if (isInvalidB) return -1
+  return boundedItems.sort((itemA, itemB) => {
+    if (activeFilters.sort === 'genre') {
+      return compareByLeadingGenre(itemA, itemB)
+    }
 
-      return activeFilters.sort === 'asc' ? timeA - timeB : timeB - timeA
-    })
+    if (activeFilters.sort === 'rating') {
+      return compareByRating(itemA, itemB)
+    }
 
-  if (activeFilters.period === 'last_10') {
-    return result.slice(0, 10)
-  }
+    if (activeFilters.sort === 'asc' || activeFilters.sort === 'desc') {
+      return compareByReleaseDate(itemA, itemB, activeFilters.sort)
+    }
 
-  return result
+    return compareByTitle(itemA, itemB)
+  })
 }
