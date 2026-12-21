@@ -127,7 +127,12 @@ export async function filterMediaWithLazyGenres<
     return []
   }
 
-  if (!activeFilters || activeFilters.genre === DEFAULT_MEDIA_FILTERS.genre) {
+  const needsGenreEnrichment =
+    Boolean(activeFilters) &&
+    (activeFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
+      activeFilters.sort === 'genre')
+
+  if (!activeFilters || !needsGenreEnrichment) {
     return filterAndSortMedia(items, activeFilters)
   }
 
