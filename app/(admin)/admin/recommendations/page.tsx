@@ -14,14 +14,11 @@ function AdminRecommendationsSkeleton() {
 }
 
 async function AdminRecommendationsContent() {
-  const [isAuthorized, recommendations] = await Promise.all([
-    isAdmin(),
-    getRecommendations(),
-  ])
-
-  if (!isAuthorized) {
+  if (!(await isAdmin())) {
     notFound()
   }
+
+  const recommendations = await getRecommendations()
 
   return <AdminRecommendations initialItems={recommendations} />
 }

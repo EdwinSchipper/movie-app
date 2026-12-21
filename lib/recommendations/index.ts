@@ -1,5 +1,6 @@
 export {
   getRecommendations,
+  getRecommendationsCount,
   isInRecommendations,
 } from './queries'
 

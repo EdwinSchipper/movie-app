@@ -36,13 +36,10 @@ export type FilterSortOrder = 'title' | 'genre' | 'rating' | 'desc' | 'asc'
 
 export type SelectableSortOrder = Exclude<FilterSortOrder, 'asc'>
 
-export type FilterPeriod = 'all' | 'last_month' | 'this_year' | 'last_year' | 'last_10'
-
 export interface MediaFilters {
   type: FilterMediaType
   genre: FilterGenre
   sort: FilterSortOrder
-  period: FilterPeriod
 }
 
 export type RawMediaFilterParams = Partial<

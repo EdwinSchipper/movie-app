@@ -65,3 +65,24 @@ export const isInWatchlist = cache(async (
   const status = await getWatchlistStatus(tmdbId, mediaType)
   return status !== null
 })
+
+export const getWatchlistCount = cache(async (): Promise<number> => {
+  const user = await getCurrentUser()
+  if (!user) {
+    return 0
+  }
+
+  const supabase = await createClient()
+
+  const { count, error } = await supabase
+    .from('watchlist')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+
+  if (error) {
+    console.error('Fout bij ophalen watchlist-aantal:', error.message)
+    return 0
+  }
+
+  return count ?? 0
+})

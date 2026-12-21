@@ -46,3 +46,18 @@ export const isInRecommendations = cache(async (
 
   return Boolean(data?.id)
 })
+
+export const getRecommendationsCount = cache(async (): Promise<number> => {
+  const supabase = await createClient()
+
+  const { count, error } = await supabase
+    .from('recommendations')
+    .select('id', { count: 'exact', head: true })
+
+  if (error) {
+    console.error('Fout bij ophalen aantal aanbevelingen:', error.message)
+    return 0
+  }
+
+  return count ?? 0
+})

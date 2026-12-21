@@ -1,15 +1,15 @@
 import { UsersIcon, SparklesIcon } from '@heroicons/react/24/outline'
-import type { AdminUserSummary, RecommendationItem } from '@/types'
+import type { AdminUserSummary } from '@/types'
 import AdminCard from './AdminCard'
 
 export interface AdminDashboardProps {
   users: AdminUserSummary[]
-  recommendations: RecommendationItem[]
+  recommendationCount: number
 }
 
 export default function AdminDashboard({
   users,
-  recommendations,
+  recommendationCount,
 }: AdminDashboardProps) {
   const adminCount = users.filter((u) => u.role === 'admin').length
 
@@ -39,7 +39,7 @@ export default function AdminDashboard({
             Publieke Aanbevelingen
           </span>
           <span className="text-3xl font-bold text-fg-primary mt-2 block">
-            {recommendations.length}
+            {recommendationCount}
           </span>
         </div>
       </div>
@@ -69,7 +69,7 @@ export default function AdminDashboard({
             description="Beheer de gecureerde titels die publiek getoond worden aan alle bezoekers van de Movie App."
             href="/admin/recommendations"
             buttonText="Aanbevelingen beheren"
-            badge={`${recommendations.length} titels`}
+            badge={`${recommendationCount} titels`}
             icon={<SparklesIcon className="icon-md text-accent-violet" />}
           />
         </div>

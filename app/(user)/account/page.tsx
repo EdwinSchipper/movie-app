@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getUserProfile } from '@/lib/account'
-import { getWatchlist } from '@/lib/watchlist'
+import { getWatchlistCount } from '@/lib/watchlist'
 import { AccountDashboard } from '@/components/features/account'
 
 function AccountDashboardSkeleton() {
@@ -18,9 +18,9 @@ function AccountDashboardSkeleton() {
 }
 
 async function AccountDashboardContent() {
-  const [profile, watchlist] = await Promise.all([
+  const [profile, watchlistItemCount] = await Promise.all([
     getUserProfile(),
-    getWatchlist(),
+    getWatchlistCount(),
   ])
 
   if (!profile) {
@@ -30,7 +30,7 @@ async function AccountDashboardContent() {
   return (
     <AccountDashboard
       profile={profile}
-      watchlistItemCount={watchlist.length}
+      watchlistItemCount={watchlistItemCount}
     />
   )
 }
