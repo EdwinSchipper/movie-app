@@ -980,7 +980,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 microNote: '?type, ?genre, ?sort, ?period',
                 fallback: '<FilterBarSkeleton />',
                 summary:
-                  'Leest useSearchParams() binnen eigen <Suspense>, toont NL TMDB-genres passend bij Type (Alles / Films / Series) en normaliseert Movie/TV genre-IDs atomair bij een type-wissel.',
+                  'Leest useSearchParams() binnen eigen <Suspense>, biedt 3 UISelect-filters (Type, Genre, Periode) plus een 1-klik sorteer icon-set (standaard A-Z, Genre op hoofdgenre, Rating en Datum) met useOptimistic feedback.',
                 promises: [
                   {
                     call: 'getGenreOptionsForType(activeFilters.type)',
@@ -1044,7 +1044,8 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
               {
                 call: 'filterMediaWithLazyGenres(statusFiltered, activeFilters)',
                 status: 'cached',
-                statusText: '0 TMDB-calls bij Alle genres; anders voorfilteren + 7d (604800s) cache (max 8 parallel)',
+                statusText:
+                  '0 TMDB-calls bij A-Z/Rating/Datum zonder genrefilter; bij ?genre= of ?sort=genre 7d (604800s) cache',
               },
               {
                 call: 'filterAndSortMedia()',
