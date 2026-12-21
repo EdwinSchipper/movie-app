@@ -49,6 +49,7 @@ export type {
   FilterOption,
   SortFilterOption,
   FilterableMediaItem,
+  MediaSortGroup,
 } from './filters'
 
 export {

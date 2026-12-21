@@ -40,4 +40,5 @@ export {
   parseMediaFilters,
   preFilterMediaCandidates,
   filterAndSortMedia,
+  groupMediaBySort,
 } from './filters'

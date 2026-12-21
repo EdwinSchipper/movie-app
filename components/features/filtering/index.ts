@@ -1,3 +1,8 @@
 export { default as FilterBar } from './FilterBar'
+export { default as FilteredMediaSection } from './FilteredMediaSection'
+export { default as GroupedMediaSections } from './GroupedMediaSections'
+export { default as SortGroupDivider } from './SortGroupDivider'
 export type { FilterBarProps } from './FilterBar'
-
+export type { FilteredMediaSectionProps } from './FilteredMediaSection'
+export type { GroupedMediaSectionsProps } from './GroupedMediaSections'
+export type { SortGroupDividerProps } from './SortGroupDivider'

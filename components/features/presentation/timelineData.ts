@@ -1042,7 +1042,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 statusText: 'Supabase RLS-query (user_id = auth.uid()) en URL-filters tegelijk',
               },
               {
-                call: 'filterMediaWithLazyGenres(statusFiltered, activeFilters)',
+                call: 'resolveFilteredMediaGroups(statusItems, searchParams)',
                 status: 'cached',
                 statusText:
                   '0 TMDB-calls bij A-Z/Rating/Datum zonder genrefilter; bij ?genre= of ?sort=genre 7d (604800s) cache',

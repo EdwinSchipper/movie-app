@@ -68,3 +68,9 @@ export interface FilterableMediaItem {
   vote_average?: number | null
   genre_ids?: number[] | null
 }
+
+export interface MediaSortGroup<T> {
+  key: string
+  heading: string
+  items: T[]
+}

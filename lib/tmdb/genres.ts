@@ -4,6 +4,8 @@ import {
   MOVIE_GENRE_OPTIONS,
   filterAndSortMedia,
   getGenreLabelById,
+  groupMediaBySort,
+  parseMediaFilters,
   preFilterMediaCandidates,
 } from '@/lib/utils'
 import type {
@@ -11,6 +13,8 @@ import type {
   FilterableMediaItem,
   Genre,
   MediaFilters,
+  MediaSearchParams,
+  MediaSortGroup,
   MediaType,
   WatchedGenreStat,
   WatchedMediaCount,
@@ -120,7 +124,7 @@ async function enrichMediaItemsWithGenres<
   return enriched
 }
 
-export async function filterMediaWithLazyGenres<
+async function filterMediaWithLazyGenres<
   T extends FilterableMediaItem & { tmdb_id: number }
 >(items: T[], activeFilters: MediaFilters): Promise<T[]> {
   if (!Array.isArray(items) || items.length === 0) {
@@ -147,6 +151,23 @@ export async function filterMediaWithLazyGenres<
 
   const enrichedCandidates = await enrichMediaItemsWithGenres(preFilteredCandidates)
   return filterAndSortMedia(enrichedCandidates, activeFilters)
+}
+
+export async function resolveFilteredMediaGroups<
+  T extends FilterableMediaItem & { tmdb_id: number }
+>(
+  items: T[],
+  searchParams?: MediaSearchParams
+): Promise<MediaSortGroup<T>[]> {
+  if (!Array.isArray(items) || items.length === 0) {
+    return []
+  }
+
+  const resolvedParams = searchParams ? await searchParams : undefined
+  const activeFilters = parseMediaFilters(resolvedParams)
+  const sortedItems = await filterMediaWithLazyGenres(items, activeFilters)
+
+  return groupMediaBySort(sortedItems, activeFilters.sort)
 }
 
 function resolveDiscoverMovieGenreIds(topGenres: WatchedGenreStat[]): number[] {
