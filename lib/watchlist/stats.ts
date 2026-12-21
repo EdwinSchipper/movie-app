@@ -1,9 +1,9 @@
-import { cache } from 'react'
-import { createClient } from '@/lib/supabase/server'
-import { getTrendingMovies } from '@/lib/tmdb'
+import { cacheLife, cacheTag } from 'next/cache'
+import { createPublicClient } from '@/lib/supabase/public'
 import {
   aggregateTopGenresFromMediaCounts,
   discoverRecommendedMovies,
+  getCachedDailyTrendingMovies,
 } from '@/lib/tmdb/genres'
 import type {
   FeaturedRecommendationItem,
@@ -12,53 +12,88 @@ import type {
   WatchedMediaCount,
 } from '@/types'
 
+export const WATCHED_STATS_CACHE_TAG = 'watched-stats'
+
 interface RawWatchedMediaCountRow {
   tmdb_id: number
   media_type: MediaType
   watch_count: number | string
 }
 
-const getWatchedMediaCounts = cache(async (): Promise<WatchedMediaCount[]> => {
-  const supabase = await createClient()
+interface WatchedMediaCountsResult {
+  counts: WatchedMediaCount[]
+  hasError: boolean
+}
+
+async function getWatchedMediaCounts(): Promise<WatchedMediaCountsResult> {
+  'use cache'
+  cacheTag(WATCHED_STATS_CACHE_TAG)
+
+  const supabase = createPublicClient()
   const { data, error } = await supabase.rpc('get_watched_media_counts')
 
   if (error) {
     console.error('Fout bij ophalen bekeken media-aantallen:', error.message)
-    return []
+    cacheLife('minutes')
+    return { counts: [], hasError: true }
   }
 
-  return ((data as RawWatchedMediaCountRow[] | null) ?? [])
+  cacheLife('hours')
+
+  const counts = ((data as RawWatchedMediaCountRow[] | null) ?? [])
     .map((row) => ({
       tmdb_id: Number(row.tmdb_id),
       media_type: row.media_type,
       watch_count: Number(row.watch_count),
     }))
     .filter((row) => row.watch_count > 0)
-})
 
-export const getTopWatchedGenres = cache(async (
+  return { counts, hasError: false }
+}
+
+export async function getTopWatchedGenres(
   limit: number = 3
-): Promise<WatchedGenreStat[]> => {
-  const normalizedCounts = await getWatchedMediaCounts()
-  return aggregateTopGenresFromMediaCounts(normalizedCounts, limit)
-})
+): Promise<WatchedGenreStat[]> {
+  'use cache'
+  cacheTag(WATCHED_STATS_CACHE_TAG)
 
-export const getGenreBasedRecommendations = cache(async (
+  const { counts, hasError } = await getWatchedMediaCounts()
+  if (hasError) {
+    cacheLife('minutes')
+    return []
+  }
+
+  cacheLife('hours')
+  return aggregateTopGenresFromMediaCounts(counts, limit)
+}
+
+export async function getGenreBasedRecommendations(
   limit: number = 4
-): Promise<FeaturedRecommendationItem[]> => {
-  const [topGenres, watchedCounts, trendingMovies] = await Promise.all([
+): Promise<FeaturedRecommendationItem[]> {
+  'use cache'
+  cacheTag(WATCHED_STATS_CACHE_TAG)
+
+  const [topGenres, watchedResult, trendingMovies] = await Promise.all([
     getTopWatchedGenres(3),
     getWatchedMediaCounts(),
-    getTrendingMovies('day'),
+    getCachedDailyTrendingMovies(),
   ])
 
   const heroMovie =
     trendingMovies.find((movie) => movie.backdrop_path) ?? trendingMovies[0]
 
-  return discoverRecommendedMovies({
+  const recommendations = await discoverRecommendedMovies({
     topGenres,
-    watchedCounts,
+    watchedCounts: watchedResult.counts,
     excludeHeroMovieId: heroMovie?.id ?? null,
     limit,
   })
-})
+
+  if (watchedResult.hasError || recommendations.length === 0) {
+    cacheLife('minutes')
+    return recommendations
+  }
+
+  cacheLife('hours')
+  return recommendations
+}
