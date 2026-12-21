@@ -2,7 +2,6 @@ import type {
   FilterGenre,
   FilterMediaType,
   FilterOption,
-  FilterPeriod,
   FilterSortOrder,
   FilterableMediaItem,
   MediaFilters,
@@ -16,7 +15,6 @@ export const DEFAULT_MEDIA_FILTERS: MediaFilters = {
   type: 'all',
   genre: 'all',
   sort: 'title',
-  period: 'all',
 }
 
 export const MEDIA_TYPE_OPTIONS: FilterOption<FilterMediaType>[] = [
@@ -119,14 +117,6 @@ export const SORT_ORDER_OPTIONS: SortFilterOption[] = [
   },
 ]
 
-export const PERIOD_OPTIONS: FilterOption<FilterPeriod>[] = [
-  { value: 'all', label: 'Alle datums' },
-  { value: 'last_month', label: 'Afgelopen maand' },
-  { value: 'this_year', label: 'Dit jaar' },
-  { value: 'last_year', label: 'Vorig jaar' },
-  { value: 'last_10', label: 'Laatste 10 titels' },
-]
-
 const VALID_FILTER_GENRES = new Set<FilterGenre>([
   ...MOVIE_GENRE_OPTIONS.map((option) => option.value),
   ...TV_GENRE_OPTIONS.map((option) => option.value),
@@ -207,7 +197,6 @@ export function parseMediaFilters(
   const rawType = typeof params?.type === 'string' ? params.type : ''
   const rawGenre = typeof params?.genre === 'string' ? params.genre : ''
   const rawSort = typeof params?.sort === 'string' ? params.sort : ''
-  const rawPeriod = typeof params?.period === 'string' ? params.period : ''
 
   const type: FilterMediaType =
     rawType === 'movie' || rawType === 'tv' ? rawType : DEFAULT_MEDIA_FILTERS.type
@@ -227,65 +216,18 @@ export function parseMediaFilters(
       ? rawSort
       : DEFAULT_MEDIA_FILTERS.sort
 
-  const period: FilterPeriod =
-    rawPeriod === 'last_month' ||
-      rawPeriod === 'this_year' ||
-      rawPeriod === 'last_year' ||
-      rawPeriod === 'last_10'
-      ? rawPeriod
-      : DEFAULT_MEDIA_FILTERS.period
-
-  return { type, genre, sort, period }
-}
-
-function createTypeAndPeriodMatcher(
-  filters: Pick<MediaFilters, 'type' | 'period'>
-): (item: FilterableMediaItem) => boolean {
-  const now = new Date()
-  const oneMonthAgo = new Date(now)
-  oneMonthAgo.setMonth(now.getMonth() - 1)
-  const oneMonthAgoTime = oneMonthAgo.getTime()
-  const nowTime = now.getTime()
-  const currentYear = now.getFullYear()
-
-  return (item: FilterableMediaItem): boolean => {
-    if (filters.type !== 'all' && item.media_type !== filters.type) {
-      return false
-    }
-
-    if (filters.period === 'last_month') {
-      if (!item.release_date || !item.release_date.trim()) return false
-      const releaseTime = Date.parse(item.release_date)
-      if (isNaN(releaseTime)) return false
-      return releaseTime >= oneMonthAgoTime && releaseTime <= nowTime
-    }
-
-    if (filters.period === 'this_year') {
-      const yearStr = formatReleaseYear(item.release_date, '')
-      if (!yearStr) return false
-      return Number(yearStr) === currentYear
-    }
-
-    if (filters.period === 'last_year') {
-      const yearStr = formatReleaseYear(item.release_date, '')
-      if (!yearStr) return false
-      return Number(yearStr) === currentYear - 1
-    }
-
-    return true
-  }
+  return { type, genre, sort }
 }
 
 export function preFilterMediaCandidates<T extends FilterableMediaItem>(
   items: T[],
-  filters: Pick<MediaFilters, 'type' | 'period'>
+  filters: Pick<MediaFilters, 'type'>
 ): T[] {
-  const matchesTypeAndPeriod = createTypeAndPeriodMatcher({
-    type: filters.type,
-    period: filters.period === 'last_10' ? 'all' : filters.period,
-  })
+  if (filters.type === 'all') {
+    return items
+  }
 
-  return items.filter(matchesTypeAndPeriod)
+  return items.filter((item) => item.media_type === filters.type)
 }
 
 function compareByTitle(
@@ -378,24 +320,15 @@ export function filterAndSortMedia<T extends FilterableMediaItem>(
     ...filters,
   }
 
-  const matchesTypeAndPeriod = createTypeAndPeriodMatcher(activeFilters)
-
   const filteredItems = items.filter((item) => {
-    if (!matchesTypeAndPeriod(item)) {
+    if (activeFilters.type !== 'all' && item.media_type !== activeFilters.type) {
       return false
     }
 
     return matchesGenreFilter(item.genre_ids, activeFilters.genre)
   })
 
-  const boundedItems =
-    activeFilters.period === 'last_10'
-      ? filteredItems
-        .sort((itemA, itemB) => compareByReleaseDate(itemA, itemB, 'desc'))
-        .slice(0, 10)
-      : filteredItems
-
-  return boundedItems.sort((itemA, itemB) => {
+  return filteredItems.sort((itemA, itemB) => {
     if (activeFilters.sort === 'genre') {
       return compareByLeadingGenre(itemA, itemB)
     }

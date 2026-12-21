@@ -42,7 +42,6 @@ export type {
   FilterGenre,
   FilterSortOrder,
   SelectableSortOrder,
-  FilterPeriod,
   MediaFilters,
   RawMediaFilterParams,
   MediaSearchParams,

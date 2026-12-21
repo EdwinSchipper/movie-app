@@ -22,14 +22,18 @@ async function UserDetailContent({
 }: {
   paramsPromise: Promise<{ id: string }>
 }) {
-  const { id } = await paramsPromise
-
-  const [isAuthorized, user] = await Promise.all([
+  const [{ id }, isAuthorized] = await Promise.all([
+    paramsPromise,
     isAdmin(),
-    getAdminUserById(id),
   ])
 
-  if (!isAuthorized || !user) {
+  if (!isAuthorized) {
+    notFound()
+  }
+
+  const user = await getAdminUserById(id)
+
+  if (!user) {
     notFound()
   }
 

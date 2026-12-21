@@ -917,7 +917,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
     badge: 'URL Filters + Lazy 7d Cache',
     scopeTone: 'brand',
     summary:
-      'WatchlistGrid opent FilterBar (?type, ?genre, ?sort, ?period) parallel naast WatchlistGridContent; zonder actief genrefilter gebeuren er 0 TMDB-calls en bij ?genre= draait een lazy 7-dagen gecachte TMDB-lookup.',
+      'WatchlistGrid opent FilterBar (?type, ?genre, ?sort) parallel naast WatchlistGridContent; zonder actief genrefilter gebeuren er 0 TMDB-calls en bij ?genre= draait een lazy 7-dagen gecachte TMDB-lookup.',
     keyTakeaway:
       'Supabase blijft volledig vrij van extra genre-kolommen of migraties: pas wanneer ?genre= actief is verrijkt de server alleen de overgebleven kandidaten via een 7-dagen (604800s) gecachte TMDB-lookup met max 8 gelijktijdige requests.',
     stages: [
@@ -977,10 +977,10 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 role: 'Client Component',
                 status: 'interactive',
                 statusLabel: 'URL Filters',
-                microNote: '?type, ?genre, ?sort, ?period',
+                microNote: '?type, ?genre, ?sort',
                 fallback: '<FilterBarSkeleton />',
                 summary:
-                  'Leest useSearchParams() binnen eigen <Suspense>, biedt 3 UISelect-filters (Type, Genre, Periode) plus een 1-klik sorteer icon-set (standaard A-Z, Genre op hoofdgenre, Rating en Datum) met useOptimistic feedback.',
+                  'Leest useSearchParams() binnen eigen <Suspense>, biedt 2 UISelect-filters (Type en Genre) plus een 1-klik sorteer icon-set (standaard A-Z, Genre op hoofdgenre, Rating en Datum) met useOptimistic feedback.',
                 promises: [
                   {
                     call: 'getGenreOptionsForType(activeFilters.type)',
@@ -1050,7 +1050,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
               {
                 call: 'filterAndSortMedia()',
                 status: 'direct',
-                statusText: 'Cross-type genre-matching (bijv. Sci-Fi 878/14 <-> TV 10765), periode & sortering',
+                statusText: 'Cross-type genre-matching (bijv. Sci-Fi 878/14 <-> TV 10765) & sortering',
               },
             ],
             proceedsWhen:
@@ -1220,9 +1220,9 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 statusText: 'Hergebruikt isAdmin() -> haalt users uit Supabase',
               },
               {
-                call: 'getRecommendations()',
+                call: 'getRecommendationsCount()',
                 status: 'parallel',
-                statusText: 'Haalt aanbevelingen tegelijk op',
+                statusText: 'Haalt alleen het exacte aantal aanbevelingen (HEAD) tegelijk op',
               },
             ],
             proceedsWhen:

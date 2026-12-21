@@ -91,7 +91,7 @@ function LoginFormContent({
           src={getTmdbImageUrl(posterPath, 'w780')}
           alt={posterTitle}
           fill
-          priority
+          preload
           sizes="(max-width: 768px) 0vw, 50vw"
           className="object-cover object-center"
         />

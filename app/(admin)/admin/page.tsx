@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { isAdmin } from '@/lib/auth'
 import { getAdminUsers } from '@/lib/admin'
-import { getRecommendations } from '@/lib/recommendations'
+import { getRecommendationsCount } from '@/lib/recommendations'
 import { AdminDashboard } from '@/components/features/admin'
 
 function AdminDashboardSkeleton() {
@@ -22,17 +22,21 @@ function AdminDashboardSkeleton() {
 }
 
 async function AdminDashboardContent() {
-  const [isAuthorized, users, recommendations] = await Promise.all([
-    isAdmin(),
-    getAdminUsers(),
-    getRecommendations(),
-  ])
-
-  if (!isAuthorized) {
+  if (!(await isAdmin())) {
     notFound()
   }
 
-  return <AdminDashboard users={users} recommendations={recommendations} />
+  const [users, recommendationCount] = await Promise.all([
+    getAdminUsers(),
+    getRecommendationsCount(),
+  ])
+
+  return (
+    <AdminDashboard
+      users={users}
+      recommendationCount={recommendationCount}
+    />
+  )
 }
 
 export default function AdminPage() {

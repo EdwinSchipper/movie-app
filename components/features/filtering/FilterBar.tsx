@@ -11,7 +11,6 @@ import {
 import { UIButton, UISelect, UISpinner } from '@/components/ui'
 import {
   MEDIA_TYPE_OPTIONS,
-  PERIOD_OPTIONS,
   SORT_ORDER_OPTIONS,
   DEFAULT_MEDIA_FILTERS,
   getGenreOptionsForType,
@@ -21,7 +20,6 @@ import {
 import type {
   FilterGenre,
   FilterMediaType,
-  FilterPeriod,
   MediaFilters,
   SelectableSortOrder,
 } from '@/types'
@@ -50,7 +48,6 @@ function FilterBarSkeleton({ className = '' }: FilterBarProps) {
       <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4 animate-pulse motion-reduce:animate-none">
         <div className="flex-1 min-w-32 sm:flex-none sm:w-36 h-14 bg-surface-hover rounded-control" />
         <div className="flex-1 min-w-36 sm:flex-none sm:w-44 h-14 bg-surface-hover rounded-control" />
-        <div className="w-full sm:w-48 h-14 bg-surface-hover rounded-control" />
         <div className="w-full sm:w-80 h-14 bg-surface-hover rounded-control" />
       </div>
     </section>
@@ -67,7 +64,6 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
     type: searchParams.get('type') ?? undefined,
     genre: searchParams.get('genre') ?? undefined,
     sort: searchParams.get('sort') ?? undefined,
-    period: searchParams.get('period') ?? undefined,
   })
 
   const [{ filters: optimisticFilters, pendingKey }, setOptimisticState] =
@@ -81,8 +77,7 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
   const hasActiveFilters =
     optimisticFilters.type !== DEFAULT_MEDIA_FILTERS.type ||
     optimisticFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
-    optimisticFilters.sort !== DEFAULT_MEDIA_FILTERS.sort ||
-    optimisticFilters.period !== DEFAULT_MEDIA_FILTERS.period
+    optimisticFilters.sort !== DEFAULT_MEDIA_FILTERS.sort
 
   const pushUpdatedParams = (
     urlParams: URLSearchParams,
@@ -191,15 +186,6 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
           onChange={(val) => updateParam('genre', val)}
           isLoading={isPending && pendingKey === 'genre'}
           className="flex-1 min-w-36 sm:flex-none sm:w-44"
-        />
-
-        <UISelect<FilterPeriod>
-          label="Periode / Aantal"
-          value={optimisticFilters.period}
-          options={PERIOD_OPTIONS}
-          onChange={(val) => updateParam('period', val)}
-          isLoading={isPending && pendingKey === 'period'}
-          className="w-full sm:w-48"
         />
 
         <div className="inline-flex flex-col gap-1.5 w-full lg:w-auto">

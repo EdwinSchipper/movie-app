@@ -109,7 +109,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Ingelogd',
     renderMode: 'PPR + Suspense',
     summary:
-      'Persoonlijke kijklijst met URL-gestuurde filters voor mediatype, genre, periode en sortering.',
+      'Persoonlijke kijklijst met URL-gestuurde filters voor mediatype, genre en sortering.',
     componentName: 'WatchlistGrid',
     propsSpec:
       'WatchlistGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
@@ -143,7 +143,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Publiek',
     renderMode: 'PPR + Suspense',
     summary:
-      'Gedeelde lijst van aanraders voor vrienden met dezelfde type-, genre-, periode- en sorteerfilters.',
+      'Gedeelde lijst van aanraders voor vrienden met dezelfde type-, genre- en sorteerfilters.',
     componentName: 'RecommendationGrid',
     propsSpec:
       'RecommendationGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
@@ -233,7 +233,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'Persoonlijk accountoverzicht binnen gedeelde AccountLayout en subnavigatie.',
     componentName: 'AccountDashboard',
     propsSpec: 'AccountDashboardProps { profile: UserProfile; watchlistItemCount: number }',
-    dataDependencies: ['Promise.all([getUserProfile(), getWatchlist()])'],
+    dataDependencies: ['Promise.all([getUserProfile(), getWatchlistCount()])'],
     connectedFeatures: ['AccountLayout', 'AccountNav', 'AccountDashboard', 'AccountSummary', 'AccountCard'],
     connectedUiPrimitives: ['UIButton (binnen AccountCard)'],
     connectedIntegrations: ['Supabase (PostgreSQL + SSR Auth)', 'Vercel Platform & Image Optimization'],
@@ -284,7 +284,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     componentName: 'AccountWatchlist',
     propsSpec:
       'AccountWatchlistProps { initialItems: WatchlistItem[]; defaultDisplayMode?: TileDisplayMode; defaultTileLimit?: number }',
-    dataDependencies: ['Promise.all([getUserProfile(), getWatchlist()])'],
+    dataDependencies: ['Promise.all([getUserProfile(), getWatchlistCount()])'],
     connectedFeatures: ['AccountLayout', 'AccountWatchlist', 'AccountWatchlistCard'],
     connectedUiPrimitives: ['UIButton', 'UISelect (binnen AccountWatchlistCard)'],
     connectedIntegrations: ['Supabase (PostgreSQL + SSR Auth)', 'TMDB Image CDN (image.tmdb.org)', 'Vercel Platform & Image Optimization'],
@@ -300,8 +300,8 @@ export const ROUTE_SPECS: RouteSpec[] = [
     summary: 'Beheerdashboard met tellingen voor gebruikers, admins en publieke aanbevelingen.',
     componentName: 'AdminDashboard',
     propsSpec:
-      'AdminDashboardProps { users: AdminUserSummary[]; recommendations: RecommendationItem[] }',
-    dataDependencies: ['Promise.all([isAdmin(), getAdminUsers(), getRecommendations()])'],
+      'AdminDashboardProps { users: AdminUserSummary[]; recommendationCount: number }',
+    dataDependencies: ['isAdmin() -> Promise.all([getAdminUsers(), getRecommendationsCount()])'],
     connectedFeatures: ['AdminLayout', 'AdminNav', 'AdminDashboard', 'AdminCard'],
     connectedUiPrimitives: ['UIButton (binnen AdminCard)'],
     connectedIntegrations: ['Supabase (PostgreSQL + SSR Auth)', 'Vercel Platform & Image Optimization'],
@@ -531,9 +531,9 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
       'SortGroupDividerProps',
     ],
     summary:
-      'Gedeelde URL-gestuurde filterbalk (type, genre, periode via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton) plus SortGroupDivider sectiekoppen.',
+      'Gedeelde URL-gestuurde filterbalk (type en genre via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton) plus SortGroupDivider sectiekoppen.',
     dataFlow:
-      'Synchroniseert ?type, ?genre, ?sort (standaard A-Z) en ?period optimistisch in de URL, groepeert resultaten via groupMediaBySort en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
+      'Synchroniseert ?type, ?genre en ?sort (standaard A-Z) optimistisch in de URL, groepeert resultaten via groupMediaBySort en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
   },
   {
     domain: 'account',
@@ -663,7 +663,7 @@ export const PROMISE_PATTERN_SPECS: PromisePatternSpec[] = [
       'components/features/recommendations/RecommendationGrid.tsx',
     ],
     behavior:
-      'In AdminDashboardContent starten isAdmin(), getAdminUsers() en getRecommendations() tegelijkertijd in één roundtrip-fase.',
+      'In AdminDashboardContent starten na isAdmin() direct getAdminUsers() en getRecommendationsCount() tegelijkertijd in één roundtrip-fase.',
   },
   {
     title: 'Request-Level Memoization met React.cache()',
