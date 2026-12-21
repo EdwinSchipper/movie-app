@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/lib/auth'
 import { getWatchlist } from '@/lib/watchlist'
 import { resolveFilteredMediaGroups } from '@/lib/tmdb/genres'
 import {
@@ -35,6 +37,11 @@ async function WatchlistGridContent({
   searchParams,
 }: Required<Pick<WatchlistGridProps, 'watchlistStatus'>> &
   Pick<WatchlistGridProps, 'searchParams'>) {
+  const user = await getCurrentUser()
+  if (!user) {
+    redirect('/login?next=/watchlist')
+  }
+
   const watchlist = await getWatchlist()
   const statusItems = watchlist.filter((item) => item.status === watchlistStatus)
 

@@ -16,14 +16,13 @@ export const ROUTE_SPECS: RouteSpec[] = [
     scope: 'Publiek',
     renderMode: 'PPR + Suspense',
     summary:
-      'Startpagina met vernieuwde Hero, 4 uitgelichte aanbevelingen met genres en rating, navigatiekaarten en Top-3 meest bekeken genres.',
+      'Startpagina met gecachte Hero, 4 uitgelichte aanbevelingen met genres en rating, synchrone navigatiekaarten en Top-5 meest bekeken genres in de statische App Shell.',
     componentName: 'Dashboard',
     propsSpec: 'DashboardProps { heading: string; subheading?: string }',
     dataDependencies: [
-      "getTrendingMovies('day') via lib/tmdb",
-      'getAppUser() via lib/auth',
-      'getGenreBasedRecommendations(4) via lib/watchlist/stats + TMDB /discover/movie',
-      'getTopWatchedGenres(3) via lib/watchlist/stats + lib/tmdb/genres',
+      'getCachedDailyTrendingMovies() via lib/tmdb/genres (use cache)',
+      'getGenreBasedRecommendations(4) via lib/watchlist/stats + TMDB /discover/movie (use cache)',
+      'getTopWatchedGenres(5) via lib/watchlist/stats + createPublicClient (use cache)',
     ],
     connectedFeatures: [
       'Dashboard',
@@ -37,7 +36,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     connectedUiPrimitives: ['UIButton (binnen DashboardHero & DashboardCard)'],
     connectedIntegrations: ['TMDB API v3 (Live JSON Data)', 'TMDB Image CDN (image.tmdb.org)', 'Supabase (PostgreSQL + SSR Auth)', 'Vercel Platform & Image Optimization'],
     securityNotes:
-      'Auth-status bepaalt alleen de Watchlist-knoplink; genre-stats komen uit de geanonimiseerde get_watched_media_counts RPC zonder user_id of PII.',
+      'Volledig publieke App Shell zonder cookies(); genre-stats lezen via cookie-loze createPublicClient de geanonimiseerde get_watched_media_counts RPC (Zero-PII).',
   },
   {
     path: '/trending',
@@ -466,9 +465,9 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
       'DashboardGenresProps',
     ],
     summary:
-      'Rendert responsive Hero met LCP preload, 4 uitgelichte 16:9 aanraders (backdrop, genres, rating), drie navigatiekaarten, stack-badges en Top-3 bekeken genres.',
+      'Rendert gecachte responsive Hero met LCP preload, 4 uitgelichte 16:9 aanraders, drie synchrone navigatiekaarten, stack-badges en Top-5 bekeken genres.',
     dataFlow:
-      'Vier onafhankelijke <Suspense> streams: DashboardHeroContent, DashboardRecommendations, DashboardCardsContent en DashboardGenres.',
+      'Alle homepage-secties zitten via Next.js 16 use cache (cacheLife hours + updateTag watched-stats) direct in de statische App Shell en 5-minuten browser-cache.',
   },
   {
     domain: 'trending-movies',

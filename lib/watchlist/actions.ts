@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import {
@@ -15,6 +15,7 @@ import {
   type MediaType,
   type WatchlistStatus,
 } from '@/types'
+import { WATCHED_STATS_CACHE_TAG } from './stats'
 
 export async function addToWatchlist(
   item: AddWatchlistInput,
@@ -55,6 +56,7 @@ export async function addToWatchlist(
 
   revalidatePath(pathToRevalidate)
   if (payload.status === 'watched') {
+    updateTag(WATCHED_STATS_CACHE_TAG)
     revalidatePath('/')
   }
   return { success: true }
@@ -106,6 +108,7 @@ export async function updateWatchlistStatus(
     return { success: false, error: error.message }
   }
 
+  updateTag(WATCHED_STATS_CACHE_TAG)
   revalidatePath(pathToRevalidate)
   revalidatePath('/')
   return { success: true }
@@ -145,6 +148,7 @@ export async function removeFromWatchlist(
     return { success: false, error: error.message }
   }
 
+  updateTag(WATCHED_STATS_CACHE_TAG)
   revalidatePath(pathToRevalidate)
   revalidatePath('/')
   return { success: true }
