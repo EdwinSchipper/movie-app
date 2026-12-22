@@ -349,7 +349,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                   {
                     call: 'aggregateTopGenresFromMediaCounts(counts, 5)',
                     status: 'cached',
-                    statusText: 'Server-only lib/tmdb/genres.ts (7d 604800s cache, max 8 parallel)',
+                    statusText: 'Server-only lib/tmdb/discover.ts + enrichment.ts (7d 604800s cache, max 8 parallel)',
                   },
                 ],
                 proceedsWhen:
@@ -909,7 +909,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
     badge: 'URL Filters + Lazy 7d Cache',
     scopeTone: 'brand',
     summary:
-      'WatchlistGrid opent FilterBar (?type, ?genre, ?sort) parallel naast WatchlistGridContent; zonder actief genrefilter gebeuren er 0 TMDB-calls en bij ?genre= draait een lazy 7-dagen gecachte TMDB-lookup.',
+      'WatchlistGrid opent FilterBar (?type, ?genre, ?minRating, ?maxRating, ?sort) parallel naast WatchlistGridContent; zonder actief genrefilter gebeuren er 0 TMDB-calls en bij ?genre= draait een lazy 7-dagen gecachte TMDB-lookup.',
     keyTakeaway:
       'Supabase blijft volledig vrij van extra genre-kolommen of migraties: pas wanneer ?genre= actief is verrijkt de server alleen de overgebleven kandidaten via een 7-dagen (604800s) gecachte TMDB-lookup met max 8 gelijktijdige requests.',
     stages: [
@@ -969,10 +969,10 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 role: 'Client Component',
                 status: 'interactive',
                 statusLabel: 'URL Filters',
-                microNote: '?type, ?genre, ?sort',
+                microNote: '?type, ?genre, ?minRating, ?maxRating, ?sort',
                 fallback: '<FilterBarSkeleton />',
                 summary:
-                  'Leest useSearchParams() binnen eigen <Suspense>, biedt 2 UISelect-filters (Type en Genre) plus een 1-klik sorteer icon-set (standaard A-Z, Genre op hoofdgenre, Rating en Datum) met useOptimistic feedback.',
+                  'Leest useSearchParams() binnen eigen <Suspense>, biedt Type & Genre UISelects, een min/max Rating UIRangeSlider (0–10) en een 1-klik sorteer icon-set (standaard A-Z, Genre op hoofdgenre en Datum) met useOptimistic feedback.',
                 promises: [
                   {
                     call: 'getGenreOptionsForType(activeFilters.type)',
@@ -1037,7 +1037,7 @@ export const TIMELINE_FLOW_SPECS: TimelineFlowSpec[] = [
                 call: 'resolveFilteredMediaGroups(statusItems, searchParams)',
                 status: 'cached',
                 statusText:
-                  '0 TMDB-calls bij A-Z/Rating/Datum zonder genrefilter; bij ?genre= of ?sort=genre 7d (604800s) cache',
+                  '0 TMDB-calls bij A-Z/Datum zonder genrefilter; bij ?genre= of ?sort=genre 7d (604800s) cache',
               },
               {
                 call: 'filterAndSortMedia()',

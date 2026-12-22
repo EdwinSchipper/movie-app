@@ -4,7 +4,7 @@ import {
   aggregateTopGenresFromMediaCounts,
   discoverRecommendedMovies,
   getCachedDailyTrendingMovies,
-} from '@/lib/tmdb/genres'
+} from '@/lib/tmdb/discover'
 import type {
   FeaturedRecommendationItem,
   MediaType,

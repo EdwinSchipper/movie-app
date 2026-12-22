@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { getWatchlist } from '@/lib/watchlist'
-import { resolveFilteredMediaGroups } from '@/lib/tmdb/genres'
+import { resolveFilteredMediaGroups } from '@/lib/tmdb/enrichment'
 import {
   FilteredMediaSection,
   GroupedMediaSections,

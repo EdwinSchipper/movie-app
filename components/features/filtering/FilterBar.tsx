@@ -5,11 +5,19 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import {
   BarsArrowDownIcon,
   CalendarDaysIcon,
-  StarIcon,
   TagIcon,
 } from '@heroicons/react/24/outline'
-import { UIButton, UISelect, UISpinner } from '@/components/ui'
 import {
+  UIButton,
+  UIRangeSlider,
+  UISelect,
+  UISpinner,
+  type UIRangeValue,
+} from '@/components/ui'
+import {
+  RATING_FILTER_MIN,
+  RATING_FILTER_MAX,
+  RATING_FILTER_STEP,
   MEDIA_TYPE_OPTIONS,
   SORT_ORDER_OPTIONS,
   DEFAULT_MEDIA_FILTERS,
@@ -28,7 +36,7 @@ export interface FilterBarProps {
   className?: string
 }
 
-type PendingFilterKey = keyof MediaFilters | 'reset' | null
+type PendingFilterKey = 'type' | 'genre' | 'sort' | 'rating' | 'reset' | null
 
 interface OptimisticFilterState {
   filters: MediaFilters
@@ -38,8 +46,15 @@ interface OptimisticFilterState {
 const SORT_ICONS: Record<SelectableSortOrder, typeof BarsArrowDownIcon> = {
   title: BarsArrowDownIcon,
   genre: TagIcon,
-  rating: StarIcon,
   desc: CalendarDaysIcon,
+}
+
+export default function FilterBar(props: FilterBarProps) {
+  return (
+    <Suspense fallback={<FilterBarSkeleton className={props.className} />}>
+      <FilterBarContent {...props} />
+    </Suspense>
+  )
 }
 
 function FilterBarSkeleton({ className = '' }: FilterBarProps) {
@@ -48,7 +63,8 @@ function FilterBarSkeleton({ className = '' }: FilterBarProps) {
       <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4 animate-pulse motion-reduce:animate-none">
         <div className="flex-1 min-w-32 sm:flex-none sm:w-36 h-14 bg-surface-hover rounded-control" />
         <div className="flex-1 min-w-36 sm:flex-none sm:w-44 h-14 bg-surface-hover rounded-control" />
-        <div className="w-full sm:w-80 h-14 bg-surface-hover rounded-control" />
+        <div className="w-full sm:w-52 h-14 bg-surface-hover rounded-control" />
+        <div className="w-full sm:w-64 h-14 bg-surface-hover rounded-control" />
       </div>
     </section>
   )
@@ -64,6 +80,8 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
     type: searchParams.get('type') ?? undefined,
     genre: searchParams.get('genre') ?? undefined,
     sort: searchParams.get('sort') ?? undefined,
+    minRating: searchParams.get('minRating') ?? undefined,
+    maxRating: searchParams.get('maxRating') ?? undefined,
   })
 
   const [{ filters: optimisticFilters, pendingKey }, setOptimisticState] =
@@ -77,12 +95,14 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
   const hasActiveFilters =
     optimisticFilters.type !== DEFAULT_MEDIA_FILTERS.type ||
     optimisticFilters.genre !== DEFAULT_MEDIA_FILTERS.genre ||
-    optimisticFilters.sort !== DEFAULT_MEDIA_FILTERS.sort
+    optimisticFilters.sort !== DEFAULT_MEDIA_FILTERS.sort ||
+    optimisticFilters.minRating !== DEFAULT_MEDIA_FILTERS.minRating ||
+    optimisticFilters.maxRating !== DEFAULT_MEDIA_FILTERS.maxRating
 
   const pushUpdatedParams = (
     urlParams: URLSearchParams,
     nextFilters: MediaFilters,
-    triggeredKey: keyof MediaFilters
+    triggeredKey: Exclude<PendingFilterKey, null>
   ) => {
     const queryString = urlParams.toString()
     const destinationPath = queryString ? `${pathname}?${queryString}` : pathname
@@ -96,7 +116,10 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
     })
   }
 
-  const updateParam = <K extends keyof MediaFilters>(key: K, value: MediaFilters[K]) => {
+  const updateSingleParam = <K extends 'genre' | 'sort'>(
+    key: K,
+    value: MediaFilters[K]
+  ) => {
     if (value === optimisticFilters[key]) return
 
     const urlParams = new URLSearchParams(searchParams.toString())
@@ -146,6 +169,39 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
     )
   }
 
+  const handleRatingCommit = ([nextMin, nextMax]: UIRangeValue) => {
+    if (
+      nextMin === optimisticFilters.minRating &&
+      nextMax === optimisticFilters.maxRating
+    ) {
+      return
+    }
+
+    const urlParams = new URLSearchParams(searchParams.toString())
+
+    if (nextMin <= DEFAULT_MEDIA_FILTERS.minRating) {
+      urlParams.delete('minRating')
+    } else {
+      urlParams.set('minRating', String(nextMin))
+    }
+
+    if (nextMax >= DEFAULT_MEDIA_FILTERS.maxRating) {
+      urlParams.delete('maxRating')
+    } else {
+      urlParams.set('maxRating', String(nextMax))
+    }
+
+    pushUpdatedParams(
+      urlParams,
+      {
+        ...optimisticFilters,
+        minRating: nextMin,
+        maxRating: nextMax,
+      },
+      'rating'
+    )
+  }
+
   const handleReset = () => {
     if (!hasActiveFilters) return
 
@@ -167,9 +223,9 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
   return (
     <section
       data-filter-pending={isPending ? 'true' : undefined}
-      className={`relative z-20 px-4 py-2 rounded-card border border-border-subtle bg-surface/60 ${className}`.trim()}
+      className={`relative z-30 px-4 py-2 rounded-card border border-border-subtle bg-surface/60 ${className}`.trim()}
     >
-      <div className="flex flex-wrap items-end gap-3 sm:gap-4 py-4">
+      <div className="flex flex-wrap items-end gap-3 sm:gap-5 py-4">
         <UISelect<FilterMediaType>
           label="Type"
           value={optimisticFilters.type}
@@ -183,9 +239,22 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
           label="Genre"
           value={optimisticFilters.genre}
           options={genreOptions}
-          onChange={(val) => updateParam('genre', val)}
+          onChange={(nextGenre) => updateSingleParam('genre', nextGenre)}
           isLoading={isPending && pendingKey === 'genre'}
           className="flex-1 min-w-36 sm:flex-none sm:w-44"
+        />
+
+        <UIRangeSlider
+          label="Rating"
+          min={RATING_FILTER_MIN}
+          max={RATING_FILTER_MAX}
+          step={RATING_FILTER_STEP}
+          value={[optimisticFilters.minRating, optimisticFilters.maxRating]}
+          onCommit={handleRatingCommit}
+          minThumbAriaLabel="Minimale rating"
+          maxThumbAriaLabel="Maximale rating"
+          isLoading={isPending && pendingKey === 'rating'}
+          className="w-full sm:w-52"
         />
 
         <div className="inline-flex flex-col gap-1.5 w-full lg:w-auto">
@@ -196,7 +265,7 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
           <div
             role="group"
             aria-labelledby="filter-sort-group-label"
-            className="grid grid-cols-4 sm:inline-flex items-center gap-1.5"
+            className="grid grid-cols-3 sm:inline-flex items-center gap-1.5"
           >
             {SORT_ORDER_OPTIONS.map(({ value, label, ariaLabel }) => {
               const Icon = SORT_ICONS[value]
@@ -215,7 +284,7 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
                   variant={isSelected ? 'primary' : 'outline'}
                   aria-label={ariaLabel}
                   aria-pressed={isSelected}
-                  onClick={() => updateParam('sort', value)}
+                  onClick={() => updateSingleParam('sort', value)}
                   className="w-full sm:w-auto px-2.5 sm:px-3"
                 >
                   {isSortItemLoading ? (
@@ -254,13 +323,5 @@ function FilterBarContent({ className = '' }: FilterBarProps) {
         )}
       </div>
     </section>
-  )
-}
-
-export default function FilterBar(props: FilterBarProps) {
-  return (
-    <Suspense fallback={<FilterBarSkeleton className={props.className} />}>
-      <FilterBarContent {...props} />
-    </Suspense>
   )
 }
