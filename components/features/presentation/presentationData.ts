@@ -20,7 +20,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     componentName: 'Dashboard',
     propsSpec: 'DashboardProps { heading: string; subheading?: string }',
     dataDependencies: [
-      'getCachedDailyTrendingMovies() via lib/tmdb/genres (use cache)',
+      'getCachedDailyTrendingMovies() via lib/tmdb/discover (use cache)',
       'getGenreBasedRecommendations(4) via lib/watchlist/stats + TMDB /discover/movie (use cache)',
       'getTopWatchedGenres(5) via lib/watchlist/stats + createPublicClient (use cache)',
     ],
@@ -124,7 +124,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'GroupedMediaSections',
       'SortGroupDivider',
     ],
-    connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
+    connectedUiPrimitives: ['UISelect', 'UIRangeSlider', 'UIButton (binnen FilterBar)'],
     connectedIntegrations: [
       'Supabase (PostgreSQL + SSR Auth)',
       'TMDB API v3 (Live JSON Data)',
@@ -158,7 +158,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'GroupedMediaSections',
       'SortGroupDivider',
     ],
-    connectedUiPrimitives: ['UISelect', 'UIButton (binnen FilterBar)'],
+    connectedUiPrimitives: ['UISelect', 'UIRangeSlider', 'UIButton (binnen FilterBar)'],
     connectedIntegrations: [
       'Supabase (PostgreSQL + SSR Auth)',
       'TMDB API v3 (Live JSON Data)',
@@ -431,6 +431,24 @@ export const UI_PRIMITIVE_SPECS: UiPrimitiveSpec[] = [
     usedIn: ['TrendingMoviesClient', 'TrendingTvClient'],
   },
   {
+    name: 'UIRangeSlider',
+    filePath: 'components/ui/RangeSlider.tsx',
+    propsInterface: 'UIRangeSliderProps',
+    keyProps: [
+      'value: [number, number]',
+      'min? / max? / step?',
+      'onChange?: (value) => void',
+      'onCommit?: (value) => void',
+      'formatValue?',
+      'showValueTooltips?',
+      'label?',
+      'isLoading?',
+    ],
+    foundation: '@radix-ui/react-slider + @theme design tokens',
+    summary: 'Generieke dual-thumb min/max range-slider met zwevende waarde-badges, geselecteerde track-range en loslaat-commit callback.',
+    usedIn: ['FilterBar'],
+  },
+  {
     name: 'UISpinner',
     filePath: 'components/ui/Spinner.tsx',
     propsInterface: 'UISpinnerProps',
@@ -530,9 +548,9 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
       'SortGroupDividerProps',
     ],
     summary:
-      'Gedeelde URL-gestuurde filterbalk (type en genre via UISelect + 1-klik sorteer icon-set voor A-Z, Genre, Rating en Datum via UIButton) plus SortGroupDivider sectiekoppen.',
+      'Gedeelde URL-gestuurde filterbalk (type en genre via UISelect, min/max rating via UIRangeSlider en 1-klik sorteer icon-set voor A-Z, Genre en Datum via UIButton) plus SortGroupDivider sectiekoppen.',
     dataFlow:
-      'Synchroniseert ?type, ?genre en ?sort (standaard A-Z) optimistisch in de URL, groepeert resultaten via groupMediaBySort en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
+      'Synchroniseert ?type, ?genre, ?minRating, ?maxRating en ?sort (standaard A-Z) optimistisch in de URL, groepeert resultaten via groupMediaBySort en laadt 7d TMDB-genres alleen bij actief genrefilter of sortering op hoofdgenre.',
   },
   {
     domain: 'account',
@@ -749,7 +767,13 @@ export const INTEGRATION_SPECS: IntegrationSpec[] = [
     category: 'Externe API',
     summary:
       'Centrale server-side data-laag voor trending films/series, detailpaginas, globale HeaderSearch en IMDb-id lookups in nl-NL.',
-    files: ['lib/tmdb/client.ts', 'lib/tmdb/queries.ts', 'lib/tmdb/genres.ts', 'types/tmdb.ts'],
+    files: [
+      'lib/tmdb/client.ts',
+      'lib/tmdb/queries.ts',
+      'lib/tmdb/enrichment.ts',
+      'lib/tmdb/discover.ts',
+      'types/tmdb.ts',
+    ],
     contracts: [
       'Enkele ingang fetchFromTmdb met URLSearchParams en AbortSignal.timeout(10_000)',
       'Next.js fetch cache revalidate (3600s details/trending, 60s zoekresultaten, 604800s lazy genre-lookup)',
