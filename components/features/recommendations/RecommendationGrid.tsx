@@ -25,9 +25,13 @@ export default function RecommendationGrid({
   )
 }
 
+interface RecommendationGridContentProps {
+  searchParams?: MediaSearchParams
+}
+
 async function RecommendationGridContent({
   searchParams,
-}: Pick<RecommendationGridProps, 'searchParams'>) {
+}: RecommendationGridContentProps) {
   const recommendations = await getRecommendations()
 
   if (recommendations.length === 0) {

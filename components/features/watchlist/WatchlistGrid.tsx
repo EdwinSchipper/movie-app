@@ -32,11 +32,15 @@ export default function WatchlistGrid({
   )
 }
 
+interface WatchlistGridContentProps {
+  watchlistStatus: WatchlistStatus
+  searchParams?: MediaSearchParams
+}
+
 async function WatchlistGridContent({
   watchlistStatus,
   searchParams,
-}: Required<Pick<WatchlistGridProps, 'watchlistStatus'>> &
-  Pick<WatchlistGridProps, 'searchParams'>) {
+}: WatchlistGridContentProps) {
   const user = await getCurrentUser()
   if (!user) {
     redirect('/login?next=/watchlist')
