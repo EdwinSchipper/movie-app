@@ -32,7 +32,7 @@ export type FilterGenre =
   | '10767'
   | '10768'
 
-export type FilterSortOrder = 'title' | 'genre' | 'rating' | 'desc' | 'asc'
+export type FilterSortOrder = 'title' | 'genre' | 'desc' | 'asc'
 
 export type SelectableSortOrder = Exclude<FilterSortOrder, 'asc'>
 
@@ -40,6 +40,8 @@ export interface MediaFilters {
   type: FilterMediaType
   genre: FilterGenre
   sort: FilterSortOrder
+  minRating: number
+  maxRating: number
 }
 
 export type RawMediaFilterParams = Partial<

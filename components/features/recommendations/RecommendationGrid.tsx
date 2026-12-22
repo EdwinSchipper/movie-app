@@ -1,5 +1,5 @@
 import { getRecommendations } from '@/lib/recommendations'
-import { resolveFilteredMediaGroups } from '@/lib/tmdb/genres'
+import { resolveFilteredMediaGroups } from '@/lib/tmdb/enrichment'
 import {
   FilteredMediaSection,
   GroupedMediaSections,

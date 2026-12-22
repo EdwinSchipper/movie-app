@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { cacheLife } from 'next/cache'
-import { getCachedDailyTrendingMovies } from '@/lib/tmdb/genres'
+import { getCachedDailyTrendingMovies } from '@/lib/tmdb/discover'
 import { getMediaDetailHref } from '@/lib/utils'
 import DashboardCard, { type DashboardCardProps } from './DashboardCard'
 import DashboardHero from './DashboardHero'
