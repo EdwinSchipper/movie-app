@@ -8,6 +8,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline'
 import { UIButton } from '@/components/ui'
+import { setWatchlistItemSaved } from '@/components/features/watchlist'
 import { updateWatchlistStatus, removeFromWatchlist } from '@/lib/watchlist'
 import type {
   WatchlistItem,
@@ -72,6 +73,7 @@ export default function AccountWatchlist({
         setItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, status: newStatus } : i))
         )
+        setWatchlistItemSaved(item.media_type, item.tmdb_id, true)
       } else {
         setErrorMessage(result.error || 'Kon de status niet bijwerken.')
       }
@@ -86,6 +88,7 @@ export default function AccountWatchlist({
       const result = await removeFromWatchlist(item.id, '/account/watchlist')
       if (result.success) {
         setItems((prev) => prev.filter((i) => i.id !== item.id))
+        setWatchlistItemSaved(item.media_type, item.tmdb_id, false)
       } else {
         setErrorMessage(result.error || 'Kon het item niet verwijderen.')
       }

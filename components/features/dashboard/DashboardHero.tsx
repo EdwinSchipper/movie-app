@@ -2,28 +2,29 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { FireIcon } from '@heroicons/react/20/solid'
 import { UIButton } from '@/components/ui'
+import { WatchlistToggleButton } from '@/components/features/watchlist'
 import { getTmdbImageUrl, formatReleaseYear, formatRating } from '@/lib/utils'
+import type { MediaActionPayload } from '@/types'
 
 export interface DashboardHeroProps {
   watchlistHref: string
-  featuredTitle: string
+  featuredMedia: MediaActionPayload
   featuredHref: string
   backdropPath?: string | null
-  voteAverage?: number | null
-  releaseDate?: string | null
 }
 
 export default function DashboardHero({
   watchlistHref,
-  featuredTitle,
+  featuredMedia,
   featuredHref,
   backdropPath,
-  voteAverage,
-  releaseDate,
 }: DashboardHeroProps) {
-  const backdropUrl = getTmdbImageUrl(backdropPath, 'w1280')
-  const releaseYear = formatReleaseYear(releaseDate, '')
-  const formattedVote = formatRating(voteAverage, '')
+  const backdropUrl = getTmdbImageUrl(
+    backdropPath ?? featuredMedia.poster_path,
+    'w1280'
+  )
+  const releaseYear = formatReleaseYear(featuredMedia.release_date, '')
+  const formattedVote = formatRating(featuredMedia.vote_average, '')
 
   return (
     <div className="w-full text-fg-primary mb-14 py-4 lg:py-8">
@@ -61,14 +62,17 @@ export default function DashboardHero({
         </div>
 
         <div className="lg:col-span-5">
-          <Link
-            href={featuredHref}
-            className="group relative block aspect-video w-full overflow-hidden rounded-card border border-border-default bg-canvas shadow-xl"
-          >
+          <div className="group relative aspect-video w-full overflow-hidden rounded-card border border-border-default bg-canvas shadow-xl">
+            <Link
+              href={featuredHref}
+              aria-label={featuredMedia.title}
+              className="absolute inset-0 z-20 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-blue"
+            />
+
             {backdropUrl && (
               <Image
                 src={backdropUrl}
-                alt={featuredTitle}
+                alt={featuredMedia.title}
                 fill
                 sizes="(max-width: 1024px) 100vw, 520px"
                 className="object-cover object-center transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
@@ -85,20 +89,28 @@ export default function DashboardHero({
               </span>
             </div>
 
-            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-              <p className="h3 truncate">{featuredTitle}</p>
-              <div className="mt-1 flex items-center gap-2 text-xs text-fg-secondary">
-                {releaseYear && <span>{releaseYear}</span>}
-                {formattedVote && (
-                  <span className="font-semibold text-brand">
-                    <span aria-hidden="true">★ </span>
-                    <span className="sr-only">Beoordeling: </span>
-                    {formattedVote}
-                  </span>
-                )}
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="h3 truncate">{featuredMedia.title}</p>
+                <div className="mt-1 flex items-center gap-2 text-xs text-fg-secondary">
+                  {releaseYear && <span>{releaseYear}</span>}
+                  {formattedVote && (
+                    <span className="font-semibold text-brand">
+                      <span aria-hidden="true">★ </span>
+                      <span className="sr-only">Beoordeling: </span>
+                      {formattedVote}
+                    </span>
+                  )}
+                </div>
               </div>
+
+              <WatchlistToggleButton
+                media={featuredMedia}
+                mode="label"
+                className="relative z-30 shrink-0 backdrop-blur-sm"
+              />
             </div>
-          </Link>
+          </div>
         </div>
       </div>
     </div>

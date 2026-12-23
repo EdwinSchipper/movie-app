@@ -86,3 +86,42 @@ export const getWatchlistCount = cache(async (): Promise<number> => {
 
   return count ?? 0
 })
+
+interface WatchlistIdRow {
+  tmdb_id: number
+  media_type: MediaType
+}
+
+export const getWatchlistIds = cache(
+  async (): Promise<{ isAuthenticated: boolean; ids: string[] }> => {
+    const user = await getCurrentUser()
+    if (!user) {
+      return {
+        isAuthenticated: false,
+        ids: [],
+      }
+    }
+
+    const supabase = await createClient()
+
+    const { data, error } = await supabase
+      .from('watchlist')
+      .select('tmdb_id, media_type')
+      .eq('user_id', user.id)
+
+    if (error) {
+      console.error('Fout bij ophalen watchlist-IDs:', error.message)
+      return {
+        isAuthenticated: true,
+        ids: [],
+      }
+    }
+
+    const rows = (data as WatchlistIdRow[] | null) ?? []
+
+    return {
+      isAuthenticated: true,
+      ids: rows.map((row) => `${row.media_type}:${row.tmdb_id}`),
+    }
+  }
+)

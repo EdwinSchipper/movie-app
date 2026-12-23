@@ -1,6 +1,7 @@
 export {
   getWatchlist,
   getWatchlistCount,
+  getWatchlistIds,
   getWatchlistStatus,
   isInWatchlist,
 } from './queries'

@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import {
+  getMediaDetailHref,
   normalizeMediaActionPayload,
   validateMediaTarget,
 } from '@/lib/utils'
@@ -55,6 +56,10 @@ export async function addToWatchlist(
   }
 
   revalidatePath(pathToRevalidate)
+  revalidatePath('/watchlist')
+  revalidatePath('/account/watchlist')
+  revalidatePath('/account')
+  revalidatePath(getMediaDetailHref(payload.media_type, payload.tmdb_id))
   if (payload.status === 'watched') {
     updateTag(WATCHED_STATS_CACHE_TAG)
     revalidatePath('/')
@@ -110,6 +115,12 @@ export async function updateWatchlistStatus(
 
   updateTag(WATCHED_STATS_CACHE_TAG)
   revalidatePath(pathToRevalidate)
+  revalidatePath('/watchlist')
+  revalidatePath('/account/watchlist')
+  revalidatePath('/account')
+  if (typeof target !== 'string') {
+    revalidatePath(getMediaDetailHref(target.mediaType, target.tmdbId))
+  }
   revalidatePath('/')
   return { success: true }
 }
@@ -150,6 +161,12 @@ export async function removeFromWatchlist(
 
   updateTag(WATCHED_STATS_CACHE_TAG)
   revalidatePath(pathToRevalidate)
+  revalidatePath('/watchlist')
+  revalidatePath('/account/watchlist')
+  revalidatePath('/account')
+  if (typeof target !== 'string') {
+    revalidatePath(getMediaDetailHref(target.mediaType, target.tmdbId))
+  }
   revalidatePath('/')
   return { success: true }
 }
