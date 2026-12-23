@@ -4,6 +4,10 @@ export interface TvShow {
   id: number
   name: string
   poster_path?: string | null
+  backdrop_path?: string | null
+  overview?: string | null
+  first_air_date?: string | null
+  vote_average?: number | null
 }
 
 export interface Movie {
@@ -28,11 +32,8 @@ export interface MovieDetails extends Movie {
 }
 
 export interface TvShowDetails extends TvShow {
-  overview?: string | null
-  first_air_date?: string | null
   number_of_seasons?: number | null
   number_of_episodes?: number | null
-  vote_average?: number | null
   tagline?: string | null
   genres?: Genre[]
 }
