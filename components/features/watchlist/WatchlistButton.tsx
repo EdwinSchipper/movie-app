@@ -8,6 +8,7 @@ import {
   removeFromWatchlist,
 } from '@/lib/watchlist'
 import type { MediaActionPayload, WatchlistStatus } from '@/types'
+import { useWatchlistIds } from './useWatchlistIds'
 
 export interface WatchlistButtonProps {
   media: MediaActionPayload
@@ -24,7 +25,16 @@ export default function WatchlistButton({
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const toast = useToast()
-  const isWatched = status === 'watched'
+  const { isSaved, setSaved } = useWatchlistIds(
+    media.media_type,
+    media.tmdb_id,
+    initialStatus !== null
+  )
+
+  const effectiveStatus: WatchlistStatus | null = isSaved
+    ? (status ?? 'want_to_watch')
+    : null
+  const isWatched = effectiveStatus === 'watched'
 
   const handleAdd = () => {
     setError(null)
@@ -33,6 +43,7 @@ export default function WatchlistButton({
       const res = await addToWatchlist({ ...media, status: nextStatus })
       if (res.success) {
         setStatus(nextStatus)
+        setSaved(true)
         toast.success(`'${media.title}' toegevoegd aan watchlist`)
       } else {
         const errorMsg = res.error || 'Kon niet toevoegen aan watchlist.'
@@ -45,7 +56,7 @@ export default function WatchlistButton({
   const handleToggleWatched = () => {
     setError(null)
     const nextStatus: WatchlistStatus =
-      status === 'watched' ? 'want_to_watch' : 'watched'
+      effectiveStatus === 'watched' ? 'want_to_watch' : 'watched'
 
     startTransition(async () => {
       const res = await updateWatchlistStatus(
@@ -54,6 +65,7 @@ export default function WatchlistButton({
       )
       if (res.success) {
         setStatus(nextStatus)
+        setSaved(true)
         toast.info(
           nextStatus === 'watched'
             ? `'${media.title}' gemarkeerd als gezien`
@@ -76,6 +88,7 @@ export default function WatchlistButton({
       })
       if (res.success) {
         setStatus(null)
+        setSaved(false)
         toast.info(`'${media.title}' verwijderd uit watchlist`)
       } else {
         const errorMsg = res.error || 'Kon niet verwijderen uit watchlist.'
@@ -87,7 +100,7 @@ export default function WatchlistButton({
 
   return (
     <div className={`inline-flex flex-col items-start gap-1 ${className}`}>
-      {status === null ? (
+      {effectiveStatus === null ? (
         <UIButton
           variant="primary"
           disabled={isPending}

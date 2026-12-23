@@ -14,3 +14,7 @@ trigger: always_on
   - Leg voorgestelde wijzigingen altijd eerst duidelijk en beknopt uit (welke bestanden, wat er verandert en waarom), zodat de gebruiker deze kan beoordelen.
   - Geef de gebruiker te allen tijde de regie over het accepteren of weigeren van codeaanpassingen en git commits.
   - Vraag bij twijfel of meerdere oplossingsrichtingen eerst om verduidelijking of toestemming voordat je bestanden wijzigt.
+
+- **Incrementeel & Stap-voor-Stap Bouwen (Small Blast Radius Policy)**:
+  - Bouw features over meerdere lagen altijd stap voor stap op (1. zelfstandig UI-component → 2. plaatsing per kaart/scherm → 3. minimale data-koppeling).
+  - Wijzig nooit 10+ bestanden tegelijk in één onoverzichtelijke batch, maar houd elke stap klein en controleerbaar voor de gebruiker.

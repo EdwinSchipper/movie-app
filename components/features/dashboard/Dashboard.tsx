@@ -98,11 +98,17 @@ async function DashboardHeroContent() {
   return (
     <DashboardHero
       watchlistHref="/watchlist"
-      featuredTitle={featuredMovie.title}
+      featuredMedia={{
+        tmdb_id: featuredMovie.id,
+        media_type: 'movie',
+        title: featuredMovie.title,
+        poster_path: featuredMovie.poster_path,
+        release_date: featuredMovie.release_date,
+        vote_average: featuredMovie.vote_average,
+        overview: featuredMovie.overview,
+      }}
       featuredHref={getMediaDetailHref('movie', featuredMovie.id)}
       backdropPath={featuredMovie.backdrop_path}
-      voteAverage={featuredMovie.vote_average}
-      releaseDate={featuredMovie.release_date}
     />
   )
 }
