@@ -44,7 +44,7 @@ async function MediaActionsContent({ media, className = '' }: MediaActionsProps)
 
   const isUserAdmin = user.role === 'admin'
 
-  const [initialWatchlistStatus, initialInRecommendations] = await Promise.all([
+  const [watchlistStatus, inRecommendations] = await Promise.all([
     getWatchlistStatus(media.tmdb_id, media.media_type),
     isUserAdmin
       ? isInRecommendations(media.tmdb_id, media.media_type)
@@ -55,13 +55,13 @@ async function MediaActionsContent({ media, className = '' }: MediaActionsProps)
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
       <WatchlistButton
         media={media}
-        initialStatus={initialWatchlistStatus}
+        status={watchlistStatus}
       />
 
       {isUserAdmin && (
         <RecommendationButton
           media={media}
-          initialInRecommendations={initialInRecommendations}
+          inRecommendations={inRecommendations}
         />
       )}
     </div>

@@ -1,14 +1,18 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { WatchlistToggleButton } from '@/components/features/watchlist'
+import { WatchlistToggle } from '@/components/features/watchlist'
 import { getTmdbImageUrl, getMediaDetailHref } from '@/lib/utils'
-import type { RecommendationItem } from '@/types'
+import type { RecommendationItem, WatchlistStatus } from '@/types'
 
 export interface RecommendationCardProps {
   item: RecommendationItem
+  watchlistStatus?: WatchlistStatus | null
 }
 
-export default function RecommendationCard({ item }: RecommendationCardProps) {
+export default function RecommendationCard({
+  item,
+  watchlistStatus = null,
+}: RecommendationCardProps) {
   const detailHref = getMediaDetailHref(item.media_type, item.tmdb_id)
   const posterUrl = getTmdbImageUrl(item.poster_path, 'w500')
 
@@ -35,8 +39,9 @@ export default function RecommendationCard({ item }: RecommendationCardProps) {
           </div>
         )}
 
-        <WatchlistToggleButton
+        <WatchlistToggle
           media={item}
+          status={watchlistStatus}
           mode="icon"
           className="absolute top-2.5 right-2.5 z-20 backdrop-blur-sm"
         />

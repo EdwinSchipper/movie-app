@@ -25,6 +25,7 @@ export {
   watchlistStatusSchema,
   addWatchlistInputSchema,
   type WatchlistStatus,
+  type WatchlistStatusMap,
   type WatchlistItem,
   type AddWatchlistInput,
   type WatchedMediaCount,

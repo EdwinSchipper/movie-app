@@ -3,7 +3,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getMovieDetails } from '@/lib/tmdb'
-import { getTmdbImageUrl, formatDate, formatRating, formatRuntime } from '@/lib/utils'
+import {
+  getTmdbImageUrl,
+  formatDate,
+  formatRating,
+  formatRuntime,
+  movieToMediaPayload,
+} from '@/lib/utils'
 import MediaActions from './MediaActions'
 
 export interface MovieDetailProps {
@@ -98,15 +104,7 @@ async function MovieDetailContent({ params }: MovieDetailProps) {
           </div>
 
           <MediaActions
-            media={{
-              tmdb_id: movie.id,
-              media_type: 'movie',
-              title: movie.title,
-              poster_path: movie.poster_path,
-              release_date: movie.release_date,
-              vote_average: movie.vote_average,
-              overview: movie.overview,
-            }}
+            media={movieToMediaPayload(movie)}
             className="mb-6"
           />
 

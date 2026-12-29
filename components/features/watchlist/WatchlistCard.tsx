@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { getTmdbImageUrl, getMediaDetailHref } from '@/lib/utils'
 import type { WatchlistItem } from '@/types'
-import WatchlistToggleButton from './WatchlistToggleButton'
+import WatchlistToggle from './WatchlistToggle'
 
 export interface WatchlistCardProps {
   item: WatchlistItem
@@ -35,10 +35,10 @@ export default function WatchlistCard({ item }: WatchlistCardProps) {
           </div>
         )}
 
-        <WatchlistToggleButton
+        <WatchlistToggle
           media={item}
+          status={item.status}
           mode="icon"
-          initialSaved
           className="absolute top-2.5 right-2.5 z-20 backdrop-blur-sm"
         />
       </div>

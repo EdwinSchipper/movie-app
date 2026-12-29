@@ -1,7 +1,11 @@
 import { Suspense } from 'react'
-import { cacheLife } from 'next/cache'
 import { getCachedDailyTrendingMovies } from '@/lib/tmdb/discover'
-import { getMediaDetailHref } from '@/lib/utils'
+import {
+  getMediaDetailHref,
+  getWatchlistStatusFromMap,
+  movieToMediaPayload,
+} from '@/lib/utils'
+import { getWatchlistStatusMap } from '@/lib/watchlist'
 import DashboardCard, { type DashboardCardProps } from './DashboardCard'
 import DashboardHero from './DashboardHero'
 import DashboardText from './DashboardText'
@@ -82,33 +86,28 @@ export default function Dashboard({ heading, subheading }: DashboardProps) {
 }
 
 async function DashboardHeroContent() {
-  'use cache'
-
-  const movies = await getCachedDailyTrendingMovies()
+  const [movies, watchlistStatuses] = await Promise.all([
+    getCachedDailyTrendingMovies(),
+    getWatchlistStatusMap(),
+  ])
   const featuredMovie =
     movies.find((movie) => movie.backdrop_path) ?? movies[0]
 
   if (!featuredMovie) {
-    cacheLife('minutes')
     return null
   }
-
-  cacheLife('hours')
 
   return (
     <DashboardHero
       watchlistHref="/watchlist"
-      featuredMedia={{
-        tmdb_id: featuredMovie.id,
-        media_type: 'movie',
-        title: featuredMovie.title,
-        poster_path: featuredMovie.poster_path,
-        release_date: featuredMovie.release_date,
-        vote_average: featuredMovie.vote_average,
-        overview: featuredMovie.overview,
-      }}
+      featuredMedia={movieToMediaPayload(featuredMovie)}
       featuredHref={getMediaDetailHref('movie', featuredMovie.id)}
       backdropPath={featuredMovie.backdrop_path}
+      watchlistStatus={getWatchlistStatusFromMap(
+        watchlistStatuses,
+        'movie',
+        featuredMovie.id
+      )}
     />
   )
 }

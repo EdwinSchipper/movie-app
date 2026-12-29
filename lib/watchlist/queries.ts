@@ -3,7 +3,13 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
-import type { MediaType, WatchlistItem, WatchlistStatus } from '@/types'
+import { getWatchlistItemKey } from '@/lib/utils'
+import type {
+  MediaType,
+  WatchlistItem,
+  WatchlistStatus,
+  WatchlistStatusMap,
+} from '@/types'
 
 export const getWatchlist = cache(async (): Promise<WatchlistItem[]> => {
   const user = await getCurrentUser()
@@ -58,14 +64,6 @@ export const getWatchlistStatus = cache(async (
   return (data?.status as WatchlistStatus) ?? null
 })
 
-export const isInWatchlist = cache(async (
-  tmdbId: number,
-  mediaType: MediaType
-): Promise<boolean> => {
-  const status = await getWatchlistStatus(tmdbId, mediaType)
-  return status !== null
-})
-
 export const getWatchlistCount = cache(async (): Promise<number> => {
   const user = await getCurrentUser()
   if (!user) {
@@ -87,41 +85,36 @@ export const getWatchlistCount = cache(async (): Promise<number> => {
   return count ?? 0
 })
 
-interface WatchlistIdRow {
+interface WatchlistStatusRow {
   tmdb_id: number
   media_type: MediaType
+  status: WatchlistStatus
 }
 
-export const getWatchlistIds = cache(
-  async (): Promise<{ isAuthenticated: boolean; ids: string[] }> => {
+export const getWatchlistStatusMap = cache(
+  async (): Promise<WatchlistStatusMap> => {
     const user = await getCurrentUser()
     if (!user) {
-      return {
-        isAuthenticated: false,
-        ids: [],
-      }
+      return {}
     }
 
     const supabase = await createClient()
 
     const { data, error } = await supabase
       .from('watchlist')
-      .select('tmdb_id, media_type')
+      .select('tmdb_id, media_type, status')
       .eq('user_id', user.id)
 
     if (error) {
-      console.error('Fout bij ophalen watchlist-IDs:', error.message)
-      return {
-        isAuthenticated: true,
-        ids: [],
-      }
+      console.error('Fout bij ophalen watchlist-statussen:', error.message)
+      return {}
     }
 
-    const rows = (data as WatchlistIdRow[] | null) ?? []
-
-    return {
-      isAuthenticated: true,
-      ids: rows.map((row) => `${row.media_type}:${row.tmdb_id}`),
+    const statuses: WatchlistStatusMap = {}
+    for (const row of (data ?? []) as WatchlistStatusRow[]) {
+      statuses[getWatchlistItemKey(row.media_type, row.tmdb_id)] = row.status
     }
+
+    return statuses
   }
 )

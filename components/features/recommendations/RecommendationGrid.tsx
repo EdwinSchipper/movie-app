@@ -1,5 +1,7 @@
 import { getRecommendations } from '@/lib/recommendations'
 import { resolveFilteredMediaGroups } from '@/lib/tmdb/enrichment'
+import { getWatchlistStatusFromMap } from '@/lib/utils'
+import { getWatchlistStatusMap } from '@/lib/watchlist'
 import {
   FilteredMediaSection,
   GroupedMediaSections,
@@ -32,7 +34,10 @@ interface RecommendationGridContentProps {
 async function RecommendationGridContent({
   searchParams,
 }: RecommendationGridContentProps) {
-  const recommendations = await getRecommendations()
+  const [recommendations, watchlistStatuses] = await Promise.all([
+    getRecommendations(),
+    getWatchlistStatusMap(),
+  ])
 
   if (recommendations.length === 0) {
     return (
@@ -49,7 +54,17 @@ async function RecommendationGridContent({
       groups={groups}
       sectionIdPrefix="recommendations"
       emptyMessage="Geen aanbevelingen gevonden die voldoen aan de geselecteerde filters."
-      renderItem={(item) => <RecommendationCard key={item.id} item={item} />}
+      renderItem={(item) => (
+        <RecommendationCard
+          key={item.id}
+          item={item}
+          watchlistStatus={getWatchlistStatusFromMap(
+            watchlistStatuses,
+            item.media_type,
+            item.tmdb_id
+          )}
+        />
+      )}
     />
   )
 }

@@ -10,78 +10,78 @@ import type { MediaActionPayload } from '@/types'
 
 export interface RecommendationButtonProps {
   media: MediaActionPayload
-  initialInRecommendations?: boolean
+  inRecommendations?: boolean
   className?: string
 }
 
 export default function RecommendationButton({
   media,
-  initialInRecommendations = false,
+  inRecommendations = false,
   className = '',
 }: RecommendationButtonProps) {
-  const [inRecommendations, setInRecommendations] = useState(initialInRecommendations)
+  const [prevPropValue, setPrevPropValue] =
+    useState<boolean>(inRecommendations)
+  const [isRecommended, setIsRecommended] =
+    useState<boolean>(inRecommendations)
   const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
   const toast = useToast()
 
-  const handleToggle = () => {
-    setError(null)
+  if (prevPropValue !== inRecommendations) {
+    setPrevPropValue(inRecommendations)
+    setIsRecommended(inRecommendations)
+  }
+
+  function handleToggle() {
     startTransition(async () => {
-      if (inRecommendations) {
-        const res = await removeFromRecommendations({
+      if (isRecommended) {
+        const result = await removeFromRecommendations({
           tmdbId: media.tmdb_id,
           mediaType: media.media_type,
         })
-        if (res.success) {
-          setInRecommendations(false)
-          toast.info(`'${media.title}' verwijderd uit aanbevelingen`)
-        } else {
-          const errorMsg = res.error || 'Kon niet verwijderen uit aanbevelingen.'
-          setError(errorMsg)
-          toast.error(errorMsg)
+        if (!result.success) {
+          toast.error(
+            result.error ?? 'Kon niet verwijderen uit aanbevelingen.'
+          )
+          return
         }
-      } else {
-        const res = await addToRecommendations(media)
-        if (res.success) {
-          setInRecommendations(true)
-          toast.success(`'${media.title}' toegevoegd aan aanbevelingen`)
-        } else {
-          const errorMsg = res.error || 'Kon niet toevoegen aan aanbevelingen.'
-          setError(errorMsg)
-          toast.error(errorMsg)
-        }
+
+        setIsRecommended(false)
+        toast.info(`'${media.title}' verwijderd uit aanbevelingen`)
+        return
       }
+
+      const result = await addToRecommendations(media)
+      if (!result.success) {
+        toast.error(result.error ?? 'Kon niet toevoegen aan aanbevelingen.')
+        return
+      }
+
+      setIsRecommended(true)
+      toast.success(`'${media.title}' toegevoegd aan aanbevelingen`)
     })
   }
 
-  const getButtonText = () => {
-    if (isPending) {
-      return inRecommendations ? 'Bezig met verwijderen...' : 'Bezig met toevoegen...'
-    }
-    return inRecommendations ? '✓ Aanbevolen' : 'Aanbevelen'
-  }
+  const buttonLabel = isPending
+    ? isRecommended
+      ? 'Bezig met verwijderen...'
+      : 'Bezig met toevoegen...'
+    : isRecommended
+      ? '✓ Aanbevolen'
+      : 'Aanbevelen'
 
   return (
-    <div className={`inline-flex flex-col items-start gap-1 ${className}`}>
-      <UIButton
-        variant={inRecommendations ? 'outline' : 'secondary'}
-        disabled={isPending}
-        onClick={handleToggle}
-        className="transition-all duration-200"
-        aria-label={
-          inRecommendations
-            ? `${media.title} verwijderen uit aanbevelingen`
-            : `${media.title} toevoegen aan aanbevelingen`
-        }
-      >
-        {getButtonText()}
-      </UIButton>
-
-      {error && (
-        <p className="text-xs text-accent-coral font-medium mt-1" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+    <UIButton
+      variant={isRecommended ? 'outline' : 'secondary'}
+      disabled={isPending}
+      onClick={handleToggle}
+      className={className}
+      aria-label={
+        isRecommended
+          ? `${media.title} verwijderen uit aanbevelingen`
+          : `${media.title} toevoegen aan aanbevelingen`
+      }
+    >
+      {buttonLabel}
+    </UIButton>
   )
 }

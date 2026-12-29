@@ -1,14 +1,22 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { WatchlistToggleButton } from '@/components/features/watchlist'
-import { getTmdbImageUrl, getMediaDetailHref } from '@/lib/utils'
-import type { TvShow } from '@/types'
+import { WatchlistToggle } from '@/components/features/watchlist'
+import {
+  getTmdbImageUrl,
+  getMediaDetailHref,
+  tvToMediaPayload,
+} from '@/lib/utils'
+import type { TvShow, WatchlistStatus } from '@/types'
 
 export interface TrendingTvCardProps {
   show: TvShow
+  watchlistStatus?: WatchlistStatus | null
 }
 
-export default function TrendingTvCard({ show }: TrendingTvCardProps) {
+export default function TrendingTvCard({
+  show,
+  watchlistStatus = null,
+}: TrendingTvCardProps) {
   const detailHref = getMediaDetailHref('tv', show.id)
   const posterUrl = getTmdbImageUrl(show.poster_path, 'w500')
 
@@ -35,16 +43,9 @@ export default function TrendingTvCard({ show }: TrendingTvCardProps) {
           </div>
         )}
 
-        <WatchlistToggleButton
-          media={{
-            tmdb_id: show.id,
-            media_type: 'tv',
-            title: show.name,
-            poster_path: show.poster_path,
-            release_date: show.first_air_date,
-            vote_average: show.vote_average,
-            overview: show.overview,
-          }}
+        <WatchlistToggle
+          media={tvToMediaPayload(show)}
+          status={watchlistStatus}
           mode="icon"
           className="absolute top-2.5 right-2.5 z-20 backdrop-blur-sm"
         />
