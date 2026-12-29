@@ -26,6 +26,7 @@ export async function addToWatchlist(
   if (!user) {
     return {
       success: false,
+      unauthenticated: true,
       error: 'Je moet ingelogd zijn om een item aan je watchlist toe te voegen.',
     }
   }
@@ -34,7 +35,8 @@ export async function addToWatchlist(
   if (!parseResult.success) {
     return {
       success: false,
-      error: parseResult.error.issues[0]?.message || 'Ongeldige media-gegevens.',
+      error:
+        parseResult.error.issues[0]?.message || 'Ongeldige media-gegevens.',
     }
   }
 
@@ -55,15 +57,15 @@ export async function addToWatchlist(
     return { success: false, error: error.message }
   }
 
-  revalidatePath(pathToRevalidate)
-  revalidatePath('/watchlist')
-  revalidatePath('/account/watchlist')
-  revalidatePath('/account')
-  revalidatePath(getMediaDetailHref(payload.media_type, payload.tmdb_id))
   if (payload.status === 'watched') {
     updateTag(WATCHED_STATS_CACHE_TAG)
-    revalidatePath('/')
   }
+
+  revalidateWatchlistPaths(pathToRevalidate, {
+    tmdbId: payload.tmdb_id,
+    mediaType: payload.media_type,
+  })
+
   return { success: true }
 }
 
@@ -76,6 +78,7 @@ export async function updateWatchlistStatus(
   if (!user) {
     return {
       success: false,
+      unauthenticated: true,
       error: 'Je moet ingelogd zijn om je watchlist bij te werken.',
     }
   }
@@ -84,11 +87,15 @@ export async function updateWatchlistStatus(
   if (!statusResult.success) {
     return {
       success: false,
-      error: statusResult.error.issues[0]?.message || 'Ongeldige watchlist status.',
+      error:
+        statusResult.error.issues[0]?.message || 'Ongeldige watchlist status.',
     }
   }
 
-  const targetError = validateMediaTarget(target, 'Ontbrekend ID voor status update.')
+  const targetError = validateMediaTarget(
+    target,
+    'Ontbrekend ID voor status update.'
+  )
   if (targetError) {
     return { success: false, error: targetError }
   }
@@ -103,7 +110,9 @@ export async function updateWatchlistStatus(
   if (typeof target === 'string') {
     query = query.eq('id', target)
   } else {
-    query = query.eq('tmdb_id', target.tmdbId).eq('media_type', target.mediaType)
+    query = query
+      .eq('tmdb_id', target.tmdbId)
+      .eq('media_type', target.mediaType)
   }
 
   const { error } = await query
@@ -114,14 +123,11 @@ export async function updateWatchlistStatus(
   }
 
   updateTag(WATCHED_STATS_CACHE_TAG)
-  revalidatePath(pathToRevalidate)
-  revalidatePath('/watchlist')
-  revalidatePath('/account/watchlist')
-  revalidatePath('/account')
-  if (typeof target !== 'string') {
-    revalidatePath(getMediaDetailHref(target.mediaType, target.tmdbId))
-  }
-  revalidatePath('/')
+  revalidateWatchlistPaths(
+    pathToRevalidate,
+    typeof target !== 'string' ? target : undefined
+  )
+
   return { success: true }
 }
 
@@ -133,11 +139,16 @@ export async function removeFromWatchlist(
   if (!user) {
     return {
       success: false,
-      error: 'Je moet ingelogd zijn om een item uit je watchlist te verwijderen.',
+      unauthenticated: true,
+      error:
+        'Je moet ingelogd zijn om een item uit je watchlist te verwijderen.',
     }
   }
 
-  const targetError = validateMediaTarget(target, 'Ontbrekend ID om te verwijderen.')
+  const targetError = validateMediaTarget(
+    target,
+    'Ontbrekend ID om te verwijderen.'
+  )
   if (targetError) {
     return { success: false, error: targetError }
   }
@@ -149,7 +160,9 @@ export async function removeFromWatchlist(
   if (typeof target === 'string') {
     query = query.eq('id', target)
   } else {
-    query = query.eq('tmdb_id', target.tmdbId).eq('media_type', target.mediaType)
+    query = query
+      .eq('tmdb_id', target.tmdbId)
+      .eq('media_type', target.mediaType)
   }
 
   const { error } = await query
@@ -160,13 +173,36 @@ export async function removeFromWatchlist(
   }
 
   updateTag(WATCHED_STATS_CACHE_TAG)
-  revalidatePath(pathToRevalidate)
-  revalidatePath('/watchlist')
-  revalidatePath('/account/watchlist')
-  revalidatePath('/account')
-  if (typeof target !== 'string') {
-    revalidatePath(getMediaDetailHref(target.mediaType, target.tmdbId))
-  }
-  revalidatePath('/')
+  revalidateWatchlistPaths(
+    pathToRevalidate,
+    typeof target !== 'string' ? target : undefined
+  )
+
   return { success: true }
+}
+
+const WATCHLIST_DEPENDENT_PATHS = [
+  '/',
+  '/trending',
+  '/recommendations',
+  '/watchlist',
+  '/account',
+  '/account/watchlist',
+] as const
+
+function revalidateWatchlistPaths(
+  extraPath: string,
+  mediaTarget?: { tmdbId: number; mediaType: MediaType }
+): void {
+  const paths = new Set<string>(WATCHLIST_DEPENDENT_PATHS)
+  if (extraPath) {
+    paths.add(extraPath)
+  }
+  if (mediaTarget) {
+    paths.add(getMediaDetailHref(mediaTarget.mediaType, mediaTarget.tmdbId))
+  }
+
+  for (const path of paths) {
+    revalidatePath(path)
+  }
 }

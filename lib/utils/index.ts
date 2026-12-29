@@ -10,6 +10,10 @@ export {
 export {
   getTmdbImageUrl,
   getMediaDetailHref,
+  getWatchlistItemKey,
+  getWatchlistStatusFromMap,
+  movieToMediaPayload,
+  tvToMediaPayload,
   normalizeMediaActionPayload,
   validateMediaActionPayload,
   validateMediaTarget,

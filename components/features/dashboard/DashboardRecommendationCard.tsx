@@ -1,15 +1,17 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { WatchlistToggleButton } from '@/components/features/watchlist'
+import { WatchlistToggle } from '@/components/features/watchlist'
 import { formatRating, getMediaDetailHref, getTmdbImageUrl } from '@/lib/utils'
-import type { FeaturedRecommendationItem } from '@/types'
+import type { FeaturedRecommendationItem, WatchlistStatus } from '@/types'
 
 export interface DashboardRecommendationCardProps {
   item: FeaturedRecommendationItem
+  watchlistStatus?: WatchlistStatus | null
 }
 
 export default function DashboardRecommendationCard({
   item,
+  watchlistStatus = null,
 }: DashboardRecommendationCardProps) {
   const detailHref = getMediaDetailHref(item.media_type, item.tmdb_id)
   const imageUrl = getTmdbImageUrl(item.backdrop_path ?? item.poster_path, 'w780')
@@ -40,8 +42,9 @@ export default function DashboardRecommendationCard({
           </div>
         )}
 
-        <WatchlistToggleButton
+        <WatchlistToggle
           media={item}
+          status={watchlistStatus}
           mode="label"
           className="absolute top-2.5 right-2.5 z-20 backdrop-blur-sm"
         />

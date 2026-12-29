@@ -11,6 +11,8 @@ export const watchlistStatusSchema = z.enum(['want_to_watch', 'watching', 'watch
 
 export type WatchlistStatus = z.infer<typeof watchlistStatusSchema>
 
+export type WatchlistStatusMap = Record<string, WatchlistStatus>
+
 export const addWatchlistInputSchema = mediaActionPayloadSchema.extend({
   status: watchlistStatusSchema.optional(),
 })

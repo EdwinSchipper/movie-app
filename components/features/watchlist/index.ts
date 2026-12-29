@@ -1,14 +1,11 @@
 export { default as WatchlistButton } from './WatchlistButton'
 export type { WatchlistButtonProps } from './WatchlistButton'
 
-export { default as WatchlistToggleButton } from './WatchlistToggleButton'
+export { default as WatchlistToggle } from './WatchlistToggle'
 export type {
-  WatchlistToggleButtonProps,
+  WatchlistToggleProps,
   WatchlistToggleMode,
-} from './WatchlistToggleButton'
-
-export { useWatchlistIds, setWatchlistItemSaved } from './useWatchlistIds'
-export type { UseWatchlistIdsResult } from './useWatchlistIds'
+} from './WatchlistToggle'
 
 export { default as WatchlistGrid } from './WatchlistGrid'
 export type { WatchlistGridProps } from './WatchlistGrid'

@@ -3,17 +3,20 @@
 import { useRef, useState, useTransition } from 'react'
 import { UISwitch, useToast } from '@/components/ui'
 import { getTrendingMovies } from '@/lib/tmdb'
-import type { TimeWindow, Movie } from '@/types'
+import { getWatchlistStatusFromMap } from '@/lib/utils'
+import type { TimeWindow, Movie, WatchlistStatusMap } from '@/types'
 import TrendingMovieCard from './TrendingMovieCard'
 
 export interface TrendingMoviesClientProps {
   heading: string
   initialMovies?: Movie[]
+  watchlistStatuses?: WatchlistStatusMap
 }
 
 export default function TrendingMoviesClient({
   heading,
   initialMovies = [],
+  watchlistStatuses = {},
 }: TrendingMoviesClientProps) {
   const [range, setRange] = useState<TimeWindow>('day')
   const [movies, setMovies] = useState<Movie[]>(initialMovies)
@@ -60,7 +63,15 @@ export default function TrendingMoviesClient({
         }`}
       >
         {movies.map((movie) => (
-          <TrendingMovieCard key={movie.id} movie={movie} />
+          <TrendingMovieCard
+            key={movie.id}
+            movie={movie}
+            watchlistStatus={getWatchlistStatusFromMap(
+              watchlistStatuses,
+              'movie',
+              movie.id
+            )}
+          />
         ))}
       </div>
     </div>
