@@ -25,10 +25,31 @@ export interface Genre {
   name: string
 }
 
+export interface WatchProvider {
+  provider_id: number
+  provider_name: string
+  logo_path?: string | null
+  display_priority?: number | null
+}
+
+export interface WatchProviderRegion {
+  link?: string | null
+  flatrate?: WatchProvider[]
+  free?: WatchProvider[]
+  ads?: WatchProvider[]
+  rent?: WatchProvider[]
+  buy?: WatchProvider[]
+}
+
+export interface TmdbWatchProvidersResponse {
+  results?: Record<string, WatchProviderRegion | undefined>
+}
+
 export interface MovieDetails extends Movie {
   runtime?: number | null
   tagline?: string | null
   genres?: Genre[]
+  'watch/providers'?: TmdbWatchProvidersResponse
 }
 
 export interface TvShowDetails extends TvShow {
@@ -36,6 +57,7 @@ export interface TvShowDetails extends TvShow {
   number_of_episodes?: number | null
   tagline?: string | null
   genres?: Genre[]
+  'watch/providers'?: TmdbWatchProvidersResponse
 }
 
 export interface SearchMovieItem {

@@ -11,6 +11,7 @@ import {
   movieToMediaPayload,
 } from '@/lib/utils'
 import MediaActions from './MediaActions'
+import WatchProviders from './WatchProviders'
 
 export interface MovieDetailProps {
   params: Promise<{ id: string }>
@@ -127,6 +128,11 @@ async function MovieDetailContent({ params }: MovieDetailProps) {
               {movie.overview || 'Geen samenvatting beschikbaar.'}
             </p>
           </div>
+
+          <WatchProviders
+            providers={movie['watch/providers']?.results?.NL}
+            className="mt-8"
+          />
         </div>
       </div>
     </article>
