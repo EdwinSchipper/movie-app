@@ -23,12 +23,14 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'getCachedDailyTrendingMovies() via lib/tmdb/discover (use cache)',
       'getGenreBasedRecommendations(4) via lib/watchlist/stats + TMDB /discover/movie (use cache)',
       'getTopWatchedGenres(5) via lib/watchlist/stats + createPublicClient (use cache)',
+      'getWatchlistStatusMap() via lib/watchlist (React.cache, 0 queries voor gasten)',
     ],
     connectedFeatures: [
       'Dashboard',
       'DashboardHero',
       'DashboardRecommendations',
       'DashboardRecommendationCard',
+      'WatchlistToggle',
       'DashboardCard',
       'DashboardText',
       'DashboardGenres',
@@ -53,8 +55,15 @@ export const ROUTE_SPECS: RouteSpec[] = [
     dataDependencies: [
       "getTrendingMovies('day' | 'week')",
       "getTrendingTv('day' | 'week')",
+      'getWatchlistStatusMap() (React.cache)',
     ],
-    connectedFeatures: ['TrendingMovies', 'TrendingMoviesClient', 'TrendingTv', 'TrendingTvClient'],
+    connectedFeatures: [
+      'TrendingMovies',
+      'TrendingMoviesClient',
+      'TrendingTv',
+      'TrendingTvClient',
+      'WatchlistToggle',
+    ],
     connectedUiPrimitives: ['UISwitch', 'useToast (via ToastProvider)'],
     connectedIntegrations: ['TMDB API v3 (Live JSON Data)', 'TMDB Image CDN (image.tmdb.org)', 'Vercel Platform & Image Optimization'],
     securityNotes:
@@ -119,6 +128,7 @@ export const ROUTE_SPECS: RouteSpec[] = [
     connectedFeatures: [
       'WatchlistGrid',
       'WatchlistCard',
+      'WatchlistToggle',
       'FilteredMediaSection',
       'FilterBar',
       'GroupedMediaSections',
@@ -148,11 +158,13 @@ export const ROUTE_SPECS: RouteSpec[] = [
       'RecommendationGridProps { heading: string; subheading?: string; searchParams?: MediaSearchParams }',
     dataDependencies: [
       'getRecommendations()',
+      'getWatchlistStatusMap() (React.cache)',
       'resolveFilteredMediaGroups (7d TMDB-cache alleen bij ?genre= of ?sort=genre)',
     ],
     connectedFeatures: [
       'RecommendationGrid',
       'RecommendationCard',
+      'WatchlistToggle',
       'FilteredMediaSection',
       'FilterBar',
       'GroupedMediaSections',
@@ -523,10 +535,16 @@ export const FEATURE_MODULE_SPECS: FeatureModuleSpec[] = [
     domain: 'watchlist',
     folderPath: 'components/features/watchlist/',
     boundary: 'Hybride (Server + Client)',
-    propsInterfaces: ['WatchlistGridProps', 'WatchlistCardProps', 'WatchlistButtonProps'],
-    summary: 'Persoonlijk kijklijst-raster en interactieve knop (toevoegen, gezien/te zien, verwijderen).',
+    propsInterfaces: [
+      'WatchlistGridProps',
+      'WatchlistCardProps',
+      'WatchlistToggleProps',
+      'WatchlistButtonProps',
+    ],
+    summary:
+      'Persoonlijk kijklijst-raster, 1-klik WatchlistToggle op alle kaarten en uitgebreide WatchlistButton op detailpaginas.',
     dataFlow:
-      'WatchlistGrid combineert getWatchlist() + searchParams en laadt genres lazy (7d TMDB-cache) alleen bij ?genre=.',
+      'Overzichten geven watchlistStatus server-side door via getWatchlistStatusMap(); WatchlistGrid combineert getWatchlist() + searchParams met lazy 7d TMDB-genres.',
   },
   {
     domain: 'recommendations',

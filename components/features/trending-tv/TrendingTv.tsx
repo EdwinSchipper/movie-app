@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { getTrendingTv } from '@/lib/tmdb'
+import { getWatchlistStatusMap } from '@/lib/watchlist'
 import TrendingTvClient from './TrendingTvClient'
 
 export interface TrendingTvProps {
@@ -25,9 +26,18 @@ function TrendingTvSkeleton({ heading }: TrendingTvProps) {
 }
 
 async function TrendingTvContent({ heading }: TrendingTvProps) {
-  const initialShows = await getTrendingTv('day')
+  const [initialShows, watchlistStatuses] = await Promise.all([
+    getTrendingTv('day'),
+    getWatchlistStatusMap(),
+  ])
 
-  return <TrendingTvClient heading={heading} initialShows={initialShows} />
+  return (
+    <TrendingTvClient
+      heading={heading}
+      initialShows={initialShows}
+      watchlistStatuses={watchlistStatuses}
+    />
+  )
 }
 
 export default function TrendingTv({ heading }: TrendingTvProps) {

@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { getTrendingMovies } from '@/lib/tmdb'
+import { getWatchlistStatusMap } from '@/lib/watchlist'
 import TrendingMoviesClient from './TrendingMoviesClient'
 
 export interface TrendingMoviesProps {
@@ -25,9 +26,18 @@ function TrendingMoviesSkeleton({ heading }: TrendingMoviesProps) {
 }
 
 async function TrendingMoviesContent({ heading }: TrendingMoviesProps) {
-  const initialMovies = await getTrendingMovies('day')
+  const [initialMovies, watchlistStatuses] = await Promise.all([
+    getTrendingMovies('day'),
+    getWatchlistStatusMap(),
+  ])
 
-  return <TrendingMoviesClient heading={heading} initialMovies={initialMovies} />
+  return (
+    <TrendingMoviesClient
+      heading={heading}
+      initialMovies={initialMovies}
+      watchlistStatuses={watchlistStatuses}
+    />
+  )
 }
 
 export default function TrendingMovies({ heading }: TrendingMoviesProps) {

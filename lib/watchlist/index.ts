@@ -1,9 +1,8 @@
 export {
   getWatchlist,
   getWatchlistCount,
-  getWatchlistIds,
   getWatchlistStatus,
-  isInWatchlist,
+  getWatchlistStatusMap,
 } from './queries'
 
 export {

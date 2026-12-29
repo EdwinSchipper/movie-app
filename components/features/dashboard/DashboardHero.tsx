@@ -2,15 +2,16 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { FireIcon } from '@heroicons/react/20/solid'
 import { UIButton } from '@/components/ui'
-import { WatchlistToggleButton } from '@/components/features/watchlist'
+import { WatchlistToggle } from '@/components/features/watchlist'
 import { getTmdbImageUrl, formatReleaseYear, formatRating } from '@/lib/utils'
-import type { MediaActionPayload } from '@/types'
+import type { MediaActionPayload, WatchlistStatus } from '@/types'
 
 export interface DashboardHeroProps {
   watchlistHref: string
   featuredMedia: MediaActionPayload
   featuredHref: string
   backdropPath?: string | null
+  watchlistStatus?: WatchlistStatus | null
 }
 
 export default function DashboardHero({
@@ -18,6 +19,7 @@ export default function DashboardHero({
   featuredMedia,
   featuredHref,
   backdropPath,
+  watchlistStatus = null,
 }: DashboardHeroProps) {
   const backdropUrl = getTmdbImageUrl(
     backdropPath ?? featuredMedia.poster_path,
@@ -104,8 +106,9 @@ export default function DashboardHero({
                 </div>
               </div>
 
-              <WatchlistToggleButton
+              <WatchlistToggle
                 media={featuredMedia}
+                status={watchlistStatus}
                 mode="label"
                 className="relative z-30 shrink-0 backdrop-blur-sm"
               />

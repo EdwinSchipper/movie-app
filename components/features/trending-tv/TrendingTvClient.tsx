@@ -3,17 +3,20 @@
 import { useRef, useState, useTransition } from 'react'
 import { UISwitch, useToast } from '@/components/ui'
 import { getTrendingTv } from '@/lib/tmdb'
-import type { TimeWindow, TvShow } from '@/types'
+import { getWatchlistStatusFromMap } from '@/lib/utils'
+import type { TimeWindow, TvShow, WatchlistStatusMap } from '@/types'
 import TrendingTvCard from './TrendingTvCard'
 
 export interface TrendingTvClientProps {
   heading: string
   initialShows?: TvShow[]
+  watchlistStatuses?: WatchlistStatusMap
 }
 
 export default function TrendingTvClient({
   heading,
   initialShows = [],
+  watchlistStatuses = {},
 }: TrendingTvClientProps) {
   const [range, setRange] = useState<TimeWindow>('day')
   const [shows, setShows] = useState<TvShow[]>(initialShows)
@@ -60,7 +63,15 @@ export default function TrendingTvClient({
         }`}
       >
         {shows.map((show) => (
-          <TrendingTvCard key={show.id} show={show} />
+          <TrendingTvCard
+            key={show.id}
+            show={show}
+            watchlistStatus={getWatchlistStatusFromMap(
+              watchlistStatuses,
+              'tv',
+              show.id
+            )}
+          />
         ))}
       </div>
     </div>

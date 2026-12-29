@@ -1,65 +1,75 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckIcon, PlusIcon } from '@heroicons/react/20/solid'
 import { UIButton, useToast } from '@/components/ui'
 import { addToWatchlist, removeFromWatchlist } from '@/lib/watchlist'
-import type { MediaActionPayload } from '@/types'
-import { useWatchlistIds } from './useWatchlistIds'
+import type { MediaActionPayload, WatchlistStatus } from '@/types'
 
 export type WatchlistToggleMode = 'icon' | 'label'
 
-export interface WatchlistToggleButtonProps {
+export interface WatchlistToggleProps {
   media: MediaActionPayload
+  status?: WatchlistStatus | null
   mode?: WatchlistToggleMode
-  initialSaved?: boolean
   className?: string
 }
 
-export default function WatchlistToggleButton({
+export default function WatchlistToggle({
   media,
+  status = null,
   mode = 'icon',
-  initialSaved = false,
   className = '',
-}: WatchlistToggleButtonProps) {
+}: WatchlistToggleProps) {
   const router = useRouter()
   const toast = useToast()
   const [isPending, startTransition] = useTransition()
-
-  /** isSaved = Read State | setSaved = Write State */
-  const { isAuthenticated, isSaved, setSaved } = useWatchlistIds(
-    media.media_type,
-    media.tmdb_id,
-    initialSaved
+  const [prevPropStatus, setPrevPropStatus] = useState<WatchlistStatus | null>(
+    status
+  )
+  const [currentStatus, setCurrentStatus] = useState<WatchlistStatus | null>(
+    status
   )
 
-  function handleToggle() {
-    if (!isAuthenticated) {
-      const currentPath = `${window.location.pathname}${window.location.search}`
-      router.push(`/login?next=${encodeURIComponent(currentPath)}`)
-      return
-    }
+  if (prevPropStatus !== status) {
+    setPrevPropStatus(status)
+    setCurrentStatus(status)
+  }
 
-    const nextSaved = !isSaved
-    setSaved(nextSaved)
+  const isSaved =
+    currentStatus === 'want_to_watch' ||
+    currentStatus === 'watching' ||
+    currentStatus === 'watched'
+
+  function handleToggle() {
+    const previousStatus = currentStatus
+    const nextStatus: WatchlistStatus | null = isSaved ? null : 'want_to_watch'
+    setCurrentStatus(nextStatus)
 
     startTransition(async () => {
-      const result = nextSaved
-        ? await addToWatchlist(media)
-        : await removeFromWatchlist({
-            tmdbId: media.tmdb_id,
-            mediaType: media.media_type,
-          })
+      const result = nextStatus
+        ? await addToWatchlist(media, window.location.pathname)
+        : await removeFromWatchlist(
+            { tmdbId: media.tmdb_id, mediaType: media.media_type },
+            window.location.pathname
+          )
 
       if (!result.success) {
-        setSaved(isSaved)
+        setCurrentStatus(previousStatus)
+
+        if (result.unauthenticated) {
+          const currentPath = `${window.location.pathname}${window.location.search}`
+          router.push(`/login?next=${encodeURIComponent(currentPath)}`)
+          return
+        }
+
         toast.error(result.error ?? 'Kon watchlist niet bijwerken.')
         return
       }
 
       toast.info(
-        nextSaved
+        nextStatus
           ? `'${media.title}' toegevoegd aan watchlist`
           : `'${media.title}' verwijderd uit watchlist`
       )

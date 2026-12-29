@@ -1,14 +1,22 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { WatchlistToggleButton } from '@/components/features/watchlist'
-import { getTmdbImageUrl, getMediaDetailHref } from '@/lib/utils'
-import type { Movie } from '@/types'
+import { WatchlistToggle } from '@/components/features/watchlist'
+import {
+  getTmdbImageUrl,
+  getMediaDetailHref,
+  movieToMediaPayload,
+} from '@/lib/utils'
+import type { Movie, WatchlistStatus } from '@/types'
 
 export interface TrendingMovieCardProps {
   movie: Movie
+  watchlistStatus?: WatchlistStatus | null
 }
 
-export default function TrendingMovieCard({ movie }: TrendingMovieCardProps) {
+export default function TrendingMovieCard({
+  movie,
+  watchlistStatus = null,
+}: TrendingMovieCardProps) {
   const detailHref = getMediaDetailHref('movie', movie.id)
   const posterUrl = getTmdbImageUrl(movie.poster_path, 'w500')
 
@@ -35,16 +43,9 @@ export default function TrendingMovieCard({ movie }: TrendingMovieCardProps) {
           </div>
         )}
 
-        <WatchlistToggleButton
-          media={{
-            tmdb_id: movie.id,
-            media_type: 'movie',
-            title: movie.title,
-            poster_path: movie.poster_path,
-            release_date: movie.release_date,
-            vote_average: movie.vote_average,
-            overview: movie.overview,
-          }}
+        <WatchlistToggle
+          media={movieToMediaPayload(movie)}
+          status={watchlistStatus}
           mode="icon"
           className="absolute top-2.5 right-2.5 z-20 backdrop-blur-sm"
         />

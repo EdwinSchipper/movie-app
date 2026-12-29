@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { getWatchlistStatusFromMap } from '@/lib/utils'
+import { getWatchlistStatusMap } from '@/lib/watchlist'
 import { getGenreBasedRecommendations } from '@/lib/watchlist/stats'
 import DashboardRecommendationCard from './DashboardRecommendationCard'
 
@@ -35,7 +37,10 @@ function DashboardRecommendationsSkeleton({
 async function DashboardRecommendationsContent({
   limit = 4,
 }: DashboardRecommendationsListProps) {
-  const recommendations = await getGenreBasedRecommendations(limit)
+  const [recommendations, watchlistStatuses] = await Promise.all([
+    getGenreBasedRecommendations(limit),
+    getWatchlistStatusMap(),
+  ])
 
   if (recommendations.length === 0) {
     return (
@@ -51,6 +56,11 @@ async function DashboardRecommendationsContent({
         <DashboardRecommendationCard
           key={`${item.media_type}-${item.tmdb_id}`}
           item={item}
+          watchlistStatus={getWatchlistStatusFromMap(
+            watchlistStatuses,
+            item.media_type,
+            item.tmdb_id
+          )}
         />
       ))}
     </div>

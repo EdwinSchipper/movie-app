@@ -45,4 +45,4 @@ export const mediaTargetSchema = z.union([
 
 export type ActionResult<T = void> =
   | { success: true; data?: T }
-  | { success: false; error: string }
+  | { success: false; error: string; unauthenticated?: boolean }
