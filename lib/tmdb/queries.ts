@@ -38,7 +38,7 @@ export const getMovieDetails = cache(async (
 
   return fetchFromTmdb<MovieDetails>(
     `/movie/${encodeURIComponent(normalizedId)}`,
-    {},
+    { append_to_response: 'watch/providers' },
     { allowNotFound: true }
   )
 })
@@ -53,7 +53,7 @@ export const getTvDetails = cache(async (
 
   return fetchFromTmdb<TvShowDetails>(
     `/tv/${encodeURIComponent(normalizedId)}`,
-    {},
+    { append_to_response: 'watch/providers' },
     { allowNotFound: true }
   )
 })
