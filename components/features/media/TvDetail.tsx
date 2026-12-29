@@ -10,6 +10,7 @@ import {
   tvToMediaPayload,
 } from '@/lib/utils'
 import MediaActions from './MediaActions'
+import WatchProviders from './WatchProviders'
 
 export interface TvDetailProps {
   params: Promise<{ id: string }>
@@ -129,6 +130,11 @@ async function TvDetailContent({ params }: TvDetailProps) {
               {show.overview || 'Geen samenvatting beschikbaar.'}
             </p>
           </div>
+
+          <WatchProviders
+            providers={show['watch/providers']?.results?.NL}
+            className="mt-8"
+          />
         </div>
       </div>
     </article>
