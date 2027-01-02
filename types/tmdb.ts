@@ -25,6 +25,14 @@ export interface Genre {
   name: string
 }
 
+export interface CastMember {
+  id: number
+  credit_id?: string
+  name: string
+  character?: string | null
+  profile_path?: string | null
+}
+
 export interface WatchProvider {
   provider_id: number
   provider_name: string
@@ -50,6 +58,7 @@ export interface MovieDetails extends Movie {
   tagline?: string | null
   genres?: Genre[]
   'watch/providers'?: TmdbWatchProvidersResponse
+  credits?: { cast?: CastMember[] }
 }
 
 export interface TvShowDetails extends TvShow {
@@ -58,6 +67,7 @@ export interface TvShowDetails extends TvShow {
   tagline?: string | null
   genres?: Genre[]
   'watch/providers'?: TmdbWatchProvidersResponse
+  credits?: { cast?: CastMember[] }
 }
 
 export interface SearchMovieItem {
