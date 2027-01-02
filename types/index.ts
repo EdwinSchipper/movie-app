@@ -16,6 +16,7 @@ export {
   type Genre,
   type WatchProvider,
   type WatchProviderRegion,
+  type CastMember,
   type TmdbWatchProvidersResponse,
   type MovieDetails,
   type TvShowDetails,
