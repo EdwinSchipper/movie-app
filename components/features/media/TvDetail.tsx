@@ -11,6 +11,7 @@ import {
 } from '@/lib/utils'
 import MediaActions from './MediaActions'
 import WatchProviders from './WatchProviders'
+import ActorList from './ActorList'
 
 export interface TvDetailProps {
   params: Promise<{ id: string }>
@@ -135,7 +136,11 @@ async function TvDetailContent({ params }: TvDetailProps) {
             providers={show['watch/providers']?.results?.NL}
             className="mt-8"
           />
+
+          <ActorList actors={show.credits?.cast} />
+
         </div>
+
       </div>
     </article>
   )

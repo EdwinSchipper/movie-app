@@ -9,3 +9,6 @@ export type { MovieDetailProps } from './MovieDetail'
 
 export { default as TvDetail } from './TvDetail'
 export type { TvDetailProps } from './TvDetail'
+
+export { default as ActorList } from './ActorList'
+export type { ActorListProps } from './ActorList'
